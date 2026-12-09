@@ -84,12 +84,18 @@ class SettingsController extends Controller
     {
         $user = $request->user();
 
+        // current_password bawaan memakai Hash::check() yang menolak hash
+        // algoritma lain (argon2id hasil import). passwordMatches()
+        // menerima bcrypt maupun argon2id.
         $validated = $request->validate([
-            'current_password' => ['required', 'current_password'],
+            'current_password' => ['required', function (string $attribute, mixed $value, \Closure $fail) use ($request) {
+                if (! $request->user()?->passwordMatches((string) $value)) {
+                    $fail('Kata sandi saat ini tidak sesuai.');
+                }
+            }],
             'password'         => ['required', 'confirmed', Password::min(8)],
         ], [
             'current_password.required'  => 'Kata sandi saat ini wajib diisi.',
-            'current_password.current_password' => 'Kata sandi saat ini tidak sesuai.',
             'password.required' => 'Kata sandi baru wajib diisi.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
             'password.min'      => 'Kata sandi baru minimal 8 karakter.',

@@ -779,6 +779,35 @@ class User extends Authenticatable
     }
 
     /**
+     * Cocokkan password dengan hash tersimpan.
+     *
+     * Hash hasil import database bisa memakai algoritma berbeda dari
+     * driver aktif (mis. argon2id dari server lama sementara aplikasi
+     * memakai bcrypt). Hash::check() melempar RuntimeException untuk
+     * kasus itu, sehingga login akun hasil import gagal 500. Di sini
+     * verifikasi diulang langsung dengan password_verify() yang mengenali
+     * bcrypt maupun argon2.
+     */
+    public function passwordMatches(string $plain): bool
+    {
+        $hash = (string) ($this->getAttributes()['password'] ?? '');
+
+        if ($hash === '') {
+            return false;
+        }
+
+        try {
+            if (\Illuminate\Support\Facades\Hash::check($plain, $hash)) {
+                return true;
+            }
+        } catch (\RuntimeException) {
+            // Algoritma hash tidak sama dengan driver aktif — cek langsung.
+        }
+
+        return password_verify($plain, $hash);
+    }
+
+    /**
      * Role utama akun — kolom users.role_id, fallback baris pivot
      * role_user pertama (akun yang dibuat sebelum role_id dipakai).
      */

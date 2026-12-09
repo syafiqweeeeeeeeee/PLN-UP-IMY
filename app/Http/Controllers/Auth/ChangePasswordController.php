@@ -42,12 +42,18 @@ class ChangePasswordController extends Controller
     {
         $user = $request->user();
 
+        // current_password bawaan memakai Hash::check() yang menolak hash
+        // algoritma lain (argon2id dari server lama). passwordMatches()
+        // menerima keduanya agar akun hasil import tetap bisa ganti password.
         $validated = $request->validate([
-            'current_password' => ['required', 'current_password:web'],
+            'current_password' => ['required', function (string $attribute, mixed $value, \Closure $fail) use ($request) {
+                if (! $request->user()?->passwordMatches((string) $value)) {
+                    $fail('Password sementara tidak sesuai.');
+                }
+            }],
             'password'         => ['required', 'string', 'min:8', 'confirmed', 'different:current_password'],
         ], [
             'current_password.required'  => 'Password sementara wajib diisi.',
-            'current_password.current_password' => 'Password sementara tidak sesuai.',
             'password.required'          => 'Password baru wajib diisi.',
             'password.min'               => 'Password baru minimal 8 karakter.',
             'password.confirmed'         => 'Konfirmasi password baru tidak cocok.',

@@ -44,7 +44,9 @@ class LoginController extends Controller
 
         $user = \App\Models\User::where('email', $credentials['email'])->first();
 
-        if (! $user || ! \Illuminate\Support\Facades\Hash::check($credentials['password'], $user->password)) {
+        // passwordMatches() menerima hash bcrypt maupun argon2id, sehingga
+        // akun hasil import database dari server lama tetap bisa masuk.
+        if (! $user || ! $user->passwordMatches($credentials['password'])) {
             RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
 
             return back()

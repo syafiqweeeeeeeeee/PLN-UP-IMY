@@ -142,10 +142,31 @@ verifikasi, rollback, dan langkah yang butuh persetujuan manusia ada di
 > Jangan deploy dari working tree yang kotor atau langsung ke `main`;
 ikuti alur `feature/*` → `develop` → `main` di dokumen tersebut.
 
+### Server Ubuntu native (Nginx + PHP-FPM 8.5)
+
+Untuk PC/server Ubuntu tanpa Docker, konfigurasi siap pakai ada di folder
+[`deploy/`](deploy/): vhost Nginx, override `php.ini` (upload 10 MB, OPcache,
+GD+WebP), template `.env` produksi, skrip `import-db.sh` (import database +
+media tanpa konflik), skrip `preflight.sh`, dan langkah lengkap di
+[`deploy/README-ubuntu-server.md`](deploy/README-ubuntu-server.md).
+
+```bash
+cd /var/www/portal
+sudo bash deploy/install.sh --domain=portal.domain.go.id   # pasang + verifikasi
+```
+
+Atau jalankan langkah manual di runbook, lalu:
+
+```bash
+bash deploy/preflight.sh   # semua pemeriksaan wajib harus lolos
+```
+
 ### Akun Default
 
 `AdminUserSeeder` + `KaryawanUserSeeder` (dipanggil otomatis oleh
-`DatabaseSeeder`) membuat akun awal agar fresh install selalu bisa login:
+`DatabaseSeeder`) membuat akun awal agar fresh install selalu bisa login.
+Di `APP_ENV=production`, akun contoh di bawah **tidak** dibuat: server hanya
+mendapat akun Administrator (installer memakai jalur ini).
 
 | Akun | Email | Password | Keterangan |
 |---|---|---|---|
@@ -210,3 +231,5 @@ database/seeders/              # PermissionSeeder, AdminUserSeeder,
 
 - `SRD_Portal_PLTU_Indramayu.md` — Software Requirement Document (versi 2.0, reposisi internal)
 - `docs/matriks-role.md` — matriks role × permission & keputusan RBAC
+- `deploy/README-ubuntu-server.md` — deploy Nginx + PHP-FPM 8.5 di Ubuntu
+- `docs/deployment-coolify.md` — deploy container produksi (Coolify)

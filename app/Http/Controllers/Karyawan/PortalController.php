@@ -230,11 +230,15 @@ class PortalController extends Controller
         ];
 
         if (! empty($validated['password'])) {
-            // Karyawan wajib memasukkan password lama yang benar.
+            // Karyawan wajib memasukkan password lama yang benar. Verifikasi
+            // lewat passwordMatches() agar hash argon2id hasil import server
+            // lama tetap diterima (current_password bawaan menolaknya).
             $request->validate([
-                'current_password' => ['required', 'current_password:web'],
-            ], [
-                'current_password.current_password' => 'Password saat ini tidak sesuai.',
+                'current_password' => ['required', function (string $attribute, mixed $value, \Closure $fail) use ($request) {
+                    if (! $request->user()?->passwordMatches((string) $value)) {
+                        $fail('Password saat ini tidak sesuai.');
+                    }
+                }],
             ]);
 
             $data['password'] = Hash::make($validated['password']);

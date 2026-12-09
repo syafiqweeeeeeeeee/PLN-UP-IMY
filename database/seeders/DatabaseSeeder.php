@@ -12,6 +12,12 @@ class DatabaseSeeder extends Seeder
 
     /**
      * Seed the application's database.
+     *
+     * Di production hanya data yang benar-benar dibutuhkan server: role &
+     * permission, akun admin, master menu, serta master bidang/jabatan.
+     * Akun & link contoh (KaryawanUserSeeder, WorkLinkSeeder, test@example.com)
+     * hanya dibuat di luar production agar server baru tidak punya akun
+     * berpassword dikenal.
      */
     public function run(): void
     {
@@ -19,10 +25,19 @@ class DatabaseSeeder extends Seeder
             PermissionSeeder::class,
             AdminUserSeeder::class,
             MasterMenuSeeder::class,
-            KaryawanUserSeeder::class,
             // Master Bidang lebih dulu — WorkLinkSeeder memetakan setiap
             // link khusus ke baris bidangs (bidang_id).
             MasterBidangJabatanSeeder::class,
+        ]);
+
+        if (app()->environment('production')) {
+            $this->command?->warn('Production: akun & link contoh tidak dibuat.');
+
+            return;
+        }
+
+        $this->call([
+            KaryawanUserSeeder::class,
             WorkLinkSeeder::class,
         ]);
 
