@@ -11,9 +11,12 @@ use Illuminate\Support\Facades\Hash;
  * Membuat akun Karyawan contoh agar portal karyawan langsung bisa
  * dicoba setelah fresh install / re-seed.
  *
- * - Idempotent: updateOrCreate, aman dijalankan berulang.
+ * - Idempotent: aman dijalankan berulang.
  * - Role "Karyawan" dibuat bila belum ada (fallback jika seeder ini
  *   dipanggil langsung tanpa PermissionSeeder).
+ * - Password akun yang SUDAH ADA tidak ditimpa, supaya akun hasil
+ *   import database (atau akun yang passwordnya sudah diganti) tetap
+ *   bisa login setelah `db:seed` dijalankan ulang.
  */
 class KaryawanUserSeeder extends Seeder
 {
@@ -26,17 +29,20 @@ class KaryawanUserSeeder extends Seeder
             $karyawan = Role::where('name', 'Karyawan')->firstOrFail();
         }
 
-        $user = User::updateOrCreate(
-            ['email' => 'opaladzmii@gmail.com'],
-            [
-                'name'     => 'Naufal Adzmi',
-                'password' => Hash::make('karyawan123'),
-                'role'     => $karyawan->name,
-                'role_id'  => $karyawan->id,
-            ]
-        );
+        $user = User::firstOrNew(['email' => 'opaladzmii@gmail.com']);
+
+        if (! $user->exists) {
+            $user->name     = 'Naufal Adzmi';
+            $user->password = Hash::make('karyawan123');
+            $user->role     = $karyawan->name;
+            $user->role_id  = $karyawan->id;
+            $user->save();
+        }
 
         // Pivot role_user — dibaca oleh @can & middleware role check.
-        $user->roles()->syncWithoutDetaching([$karyawan->id]);
+        // Hanya diisi bila akun belum punya role sama sekali.
+        if ($user->roles()->count() === 0) {
+            $user->roles()->syncWithoutDetaching([$karyawan->id]);
+        }
     }
 }
