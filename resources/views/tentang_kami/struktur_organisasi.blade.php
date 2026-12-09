@@ -212,9 +212,9 @@
         <div class="container px-4 px-lg-5">
             <div class="image-wrapper">
                 <picture>
-                    <source type="image/webp" srcset="{{ asset('assets/images/struktur/struktural_organisasi.webp') }}" width="1600" height="1131" loading="lazy" decoding="async">
+                    <source type="image/webp" srcset="{{ asset('assets/images/struktur/struktural_organisasi.webp') }}?v={{ @filemtime(public_path('assets/images/struktur/struktural_organisasi.webp')) }}" width="1600" height="1131" loading="lazy" decoding="async">
                     <img
-                        src="{{ asset('assets/images/struktur/struktural_organisasi.png') }}"
+                        src="{{ asset('assets/images/struktur/struktural_organisasi.png') }}?v={{ @filemtime(public_path('assets/images/struktur/struktural_organisasi.png')) }}"
                         alt="Bagan Struktur Organisasi UP Indramayu"
                         width="1600"
                         height="1131"
