@@ -83,7 +83,6 @@ Jangan pernah commit nilainya.
 | `LOG_CHANNEL` | ya | `stderr` |
 | `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | ya | `database` |
 | `SESSION_SECURE_COOKIE` | ya | `true` (akses via HTTPS) |
-| `MAIL_*` | opsional | OTP lupa password; `MAIL_MAILER=log` bila belum ada SMTP |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | saat seed awal | jangan pakai nilai contoh `admin@example.com` / `password123` |
 | `RUN_MIGRATIONS` | ya | `false` default; `true` hanya saat rilis yang migrasinya sudah direview |
 | `MIGRATION_MAX_ATTEMPTS`, `MIGRATION_RETRY_DELAY` | opsional | default `10`, `5` detik |

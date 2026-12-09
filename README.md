@@ -43,7 +43,7 @@ Area internal terpisah dari panel admin, hanya untuk akun ber-role **Karyawan**:
 - Role & Permission granular per modul (khusus Super Admin)
 - Delegasi **Admin Bidang**: pengelola Pengumuman & Link Kerja terbatas pada bidang akunnya
 - Log Aktivitas (pencatatan otomatis aksi CRUD & login/logout)
-- Pencarian global admin (Ctrl+K) + lupa password via OTP email (rate limit 10x/menit)
+- Pencarian global admin (Ctrl+K) + reset password akun oleh admin (password sementara wajib diganti saat login)
 
 ## Peran Pengguna
 
@@ -171,7 +171,6 @@ sub-bidang Operasi) untuk Portal Karyawan.
 |---|---|
 | `DB_*` | Koneksi MySQL |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Akun Administrator awal (seeder) |
-| `MAIL_*` | Notifikasi OTP lupa password (opsional) |
 
 ## Testing
 
@@ -187,7 +186,7 @@ Seluruh 537 test harus lulus. Test memakai database terpisah sesuai `phpunit.xml
 app/
 ├── Http/Controllers/Admin/    # CRUD admin (News, Announcement, Gallery,
 │                              #   User, Role, Tamu, WorkLink, ActivityLog)
-├── Http/Controllers/Auth/     # Login + lupa password OTP
+├── Http/Controllers/Auth/     # Login + ganti password wajib
 ├── Http/Controllers/Karyawan/ # Portal Karyawan (dashboard, informasi, layanan, link, profil)
 ├── Http/Controllers/          # TamuController + TamuDocumentController (buku tamu publik & dokumen privat)
 ├── Http/Middleware/           # permission:, role.scope:, admin.access, karyawan.access, must.password

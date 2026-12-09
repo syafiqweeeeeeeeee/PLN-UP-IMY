@@ -18,6 +18,8 @@ use Tests\TestCase;
  *   pemberitahuan & wajib ganti password sebelum bisa lanjut.
  * - Guard: tidak bisa reset diri sendiri; password sementara tidak
  *   boleh dipakai ulang sebagai password baru.
+ * - Super Admin boleh me-reset akun Super Admin lain (tidak ada lagi
+ *   alur Lupa Password/OTP sebagai jalur pemulihan alternatif).
  */
 class AdminResetPasswordTest extends TestCase
 {
@@ -96,6 +98,29 @@ class AdminResetPasswordTest extends TestCase
         $target->refresh();
         $this->assertTrue(Hash::check(session('temporaryPassword'), $target->password));
         $this->assertTrue($target->must_change_password);
+    }
+
+    /** @test Super Admin dapat me-reset password akun Super Admin lain. */
+    public function super_admin_can_reset_password_of_another_admin(): void
+    {
+        $admin = $this->makeAdmin();
+
+        $otherAdmin = User::factory()->create([
+            'email'    => 'admin-lain@example.com',
+            'password' => Hash::make('passwordlama'),
+        ]);
+        $otherAdmin->roles()->sync([
+            \App\Models\Role::where('name', 'Super Admin')->firstOrFail()->id,
+        ]);
+
+        $response = $this->actingAs($admin)
+            ->patchJson(route('admin.users.reset-password', $otherAdmin), []);
+
+        $response->assertOk()->assertJson(['success' => true]);
+
+        $otherAdmin->refresh();
+        $this->assertTrue(Hash::check($response->json('temporary_password'), $otherAdmin->password));
+        $this->assertTrue($otherAdmin->must_change_password);
     }
 
     /** @test dua reset beruntun menghasilkan password sementara berbeda (acak). */

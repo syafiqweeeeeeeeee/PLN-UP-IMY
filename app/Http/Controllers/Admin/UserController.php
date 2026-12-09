@@ -741,9 +741,11 @@ class UserController extends Controller
      * database (cast 'hashed'), TIDAK dicatat di activity log, dan TIDAK
      * ditampilkan pada daftar user — hanya pada response reset ini.
      *
-     * Guard keamanan: Super Admin saja tidak boleh me-reset akun
-     * Administrator lain (mencegah eskalasi/penurunan hak); admin juga
-     * tidak dapat me-reset akunnya sendiri (pakai fitur ganti password).
+     * Guard keamanan: admin tidak dapat me-reset akunnya sendiri
+     * (pakai fitur ganti password di profil). Akun admin lain — termasuk
+     * sesama Super Admin — boleh direset oleh pemilik permission
+     * `user.reset-password`, karena tidak ada lagi alur Lupa Password
+     * berbasis OTP email sebagai jalur pemulihan alternatif.
      * Menerima fetch AJAX (JSON) maupun submit form biasa (redirect).
      */
     public function resetPassword(Request $request, User $user)
@@ -754,9 +756,6 @@ class UserController extends Controller
 
         if ($user->id === $actor?->id) {
             $failMessage = 'Anda tidak dapat me-reset password akun Anda sendiri. Gunakan fitur ganti password di profil.';
-        } elseif ($actor?->isSuperAdmin() && ! $actor->isDepartmentAdmin()
-            && $user->roleNames()->contains(fn ($n) => in_array($n, [User::SUPER_ADMIN_ROLE, 'Administrator'], true))) {
-            $failMessage = 'Password akun Administrator lain hanya dapat direset melalui mekanisme Lupa Password (OTP email).';
         }
 
         if ($failMessage !== null) {

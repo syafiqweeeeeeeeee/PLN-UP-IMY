@@ -1222,14 +1222,9 @@ html.theme-dark .fp-popup {
     color: var(--ink-body);
 }
 
-html.theme-dark .login-header h2,
-html.theme-dark .fp-popup-title { color: var(--ink-heading); }
+html.theme-dark .login-header h2 { color: var(--ink-heading); }
 html.theme-dark .login-header p,
-html.theme-dark .login-overline,
-html.theme-dark .fp-popup-text,
-html.theme-dark .fp-hint,
-html.theme-dark .login-footer,
-html.theme-dark .btn-back-login { color: var(--ink-muted); }
+html.theme-dark .login-footer { color: var(--ink-muted); }
 
 html.theme-dark .login-footer { border-color: var(--line); }
 
@@ -1248,17 +1243,6 @@ html.theme-dark .form-control-pln:focus {
 }
 
 html.theme-dark .form-control-pln.is-invalid { background: rgba(220, 38, 38, 0.12); }
-
-html.theme-dark .forgot-link { color: var(--accent); }
-html.theme-dark .forgot-link:hover { color: #a8e4f2; }
-
-html.theme-dark .btn-back-login:hover { color: var(--ink-heading); }
-
-html.theme-dark .alert-pln-success {
-    background: rgba(34, 197, 94, 0.14);
-    border-color: rgba(34, 197, 94, 0.35);
-    color: #a7e8bd;
-}
 
 html.theme-dark .alert-pln-danger,
 html.theme-dark .alert-pln-error {

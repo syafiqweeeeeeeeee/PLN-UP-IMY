@@ -1048,7 +1048,6 @@ Fitur paling kompleks di aplikasi. Model `app/Models/Tamu.php`:
 | Fitur | Route | Penjelasan |
 |---|---|---|
 | Login admin/karyawan | `GET/POST /admin/login`, logout `POST /admin/logout` | Satu pintu login untuk semua; redirect setelah login tergantung role (`User::isAdmin()` / `isKaryawan()`) |
-| Lupa password via OTP email | `POST /forgot-password/otp`, `POST /forgot-password/reset` (throttle 10/menit) | AJAX JSON dari modal di halaman login; OTP dikirim via `Mail\OtpMail` |
 | Ganti password wajib | `GET/POST /account/password/*` + middleware `must.password` | Akun yang passwordnya direset admin (`must_change_password=true`) dihalangi ke halaman ganti password sebelum boleh lanjut ke halaman manapun |
 | Halaman register nonaktif | `GET /register` → redirect ke login | Tidak ada pendaftaran mandiri — akun dibuat Super Admin lewat panel |
 

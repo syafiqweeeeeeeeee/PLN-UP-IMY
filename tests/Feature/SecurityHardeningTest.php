@@ -8,7 +8,6 @@ use App\Models\Role;
 use App\Models\Tamu;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -17,7 +16,7 @@ use Tests\TestCase;
  *  - IDOR detail pengguna (admin.users.show)
  *  - Stored XSS konten portal karyawan
  *  - Attribute injection halaman Hari Libur
- *  - Brute force login & OTP
+ *  - Brute force login
  *  - Throttle registrasi tamu publik
  *  - Halaman error kustom
  */
@@ -165,7 +164,7 @@ class SecurityHardeningTest extends TestCase
     }
 
     /* =========================================================
-       BRUTE FORCE: LOGIN, OTP, REGISTRASI PUBLIK
+       BRUTE FORCE: LOGIN, REGISTRASI PUBLIK
        ========================================================= */
 
     public function test_login_dibatasi_setelah_lima_percobaan_gagal(): void
@@ -192,30 +191,6 @@ class SecurityHardeningTest extends TestCase
             (string) session('errors')?->first('email')
         );
         $this->assertGuest();
-    }
-
-    public function test_otp_dibatalkan_setelah_lima_percobaan_salah(): void
-    {
-        $user = User::factory()->create(['email' => 'user.otp@example.test']);
-        $cacheKey = 'otp:password:' . sha1($user->email);
-
-        Cache::put($cacheKey, Hash::make('123456'), now()->addMinutes(10));
-
-        $payload = [
-            'email'                 => $user->email,
-            'otp'                   => '000000',
-            'password'              => 'PasswordBaru123',
-            'password_confirmation' => 'PasswordBaru123',
-        ];
-
-        for ($i = 0; $i < 4; $i++) {
-            $this->postJson(route('password.reset'), $payload)->assertStatus(422);
-        }
-
-        $this->postJson(route('password.reset'), $payload)->assertStatus(429);
-
-        // Kode yang tersimpan ikut dibatalkan agar tidak bisa ditebak lagi.
-        $this->assertFalse(Cache::has($cacheKey));
     }
 
     public function test_registrasi_tamu_publik_dibatasi_sepuluh_per_menit(): void

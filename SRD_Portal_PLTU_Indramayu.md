@@ -195,7 +195,7 @@ Portal PLTU Indramayu menyediakan solusi berbasis web:
 |  +----------------+  +----------------+  +-------------+ |
 |  Middleware: auth, permission:, role.scope:,              |
 |  admin.access, karyawan.access, must.password,            |
-|  throttle (OTP lupa password)                             |
+|  throttle (login, registrasi tamu)                        |
 |  Services: PortalContentService, ActivityLogger,          |
 |  NotificationService, PublicPageCache, MasterOrgMatcher   |
 +---------------------------+------------------------------+
@@ -367,7 +367,7 @@ Area internal terpisah dari panel admin, dibatasi middleware `auth` + `karyawan.
 - **Modul operasional:** Data Tamu (list/filter, check-in/out, export, print, dokumen privat), Hari Libur (tanggal merah & override akhir pekan), Link Kerja
 - **Modul master data:** Data Karyawan (HR, impor/ekspor CSV & XLSX), Master Bidang, Master Jabatan
 - **Modul tata kelola:** Pengguna (buat, toggle aktif/nonaktif, reset password, direct permission, hapus), Role (matriks hak akses, khusus Super Admin), Log Aktivitas
-- **Login:** `/admin/login` dengan modal lupa password berbasis OTP email (rate limit 10x/menit)
+- **Login:** `/admin/login` tanpa pendaftaran mandiri; lupa password ditangani lewat reset oleh admin (`user.reset-password`)
 
 ### 4.3 Kontrol Akses (RBAC)
 
@@ -476,7 +476,7 @@ setiap endpoint admin per aksi; `role.scope:super_admin` membatasi modul sensiti
 | FR-016 | Manajemen Link Kerja: kategori umum (semua) dan khusus (per bidang/sub-bidang), toggle aktif | Sedang | ✅ Implementasi |
 | FR-017 | Link kerja di portal ter-filter sesuai hirarki organisasi user (level jabatan, bidang, sub-bidang) | Sedang | ✅ Implementasi |
 | FR-018 | Log Aktivitas otomatis untuk seluruh aksi CRUD & login/logout; dapat dilihat & dibersihkan admin | Sedang | ✅ Implementasi |
-| FR-019 | Lupa password via OTP email (modal AJAX, rate limit 10x/menit per IP) | Sedang | ✅ Implementasi |
+| FR-019 | Pemulihan password lewat reset oleh admin pemilik permission `user.reset-password` (alur Lupa Password/OTP email dihapus) | Sedang | ✅ Implementasi |
 | FR-020 | Pencarian global admin (Ctrl+K) dan notifikasi tamu baru di topbar | Rendah | ✅ Implementasi |
 | FR-021 | Modul Hari Libur: master tanggal `libur` / `masuk_kerja` — validasi backend form registrasi publik + kalender kustom berwarna (merah = libur/weekend, hitam = override weekend) | Sedang | ✅ Implementasi |
 | FR-022 | Data Karyawan (master HR): CRUD, impor CSV/XLSX, ekspor mengikuti filter, daftarkan akun dari baris karyawan | Sedang | ✅ Implementasi |
@@ -490,7 +490,7 @@ setiap endpoint admin per aksi; `role.scope:super_admin` membatasi modul sensiti
 | NFR-001 | Performance | Load time < 3 detik |
 | NFR-002 | Compatibility | Chrome, Firefox, Edge, Safari (versi terbaru) |
 | NFR-003 | Responsiveness | Mobile, Tablet, Desktop |
-| NFR-004 | Security | Password hashing (bcrypt), CSRF protection, dokumen KTP/surat di disk private + route terproteksi, rate limit OTP, RBAC per-aksi di semua endpoint admin |
+| NFR-004 | Security | Password hashing (bcrypt), CSRF protection, dokumen KTP/surat di disk private + route terproteksi, rate limit login, RBAC per-aksi di semua endpoint admin |
 | NFR-005 | Availability | 99% uptime pada jam operasional |
 | NFR-006 | Auditability | Seluruh aksi tulis tercatat di file log JSONL harian dengan snapshot user |
 
@@ -520,7 +520,7 @@ PLN-UP-IMY/
 │   │   │   │                     # ActivityLog, Notification, AdminSearch,
 │   │   │   │                     # Settings, DataKaryawan, MasterBidang,
 │   │   │   │                     # MasterJabatan, EmployeeProfile
-│   │   │   ├── Auth/             # Login, ForgotPassword (OTP)
+│   │   │   ├── Auth/             # Login, ChangePassword
 │   │   │   ├── Karyawan/         # PortalController (dashboard, informasi,
 │   │   │   │                     # layanan, link, profil), CRUD konten
 │   │   │   ├── HomeController.php
@@ -672,8 +672,6 @@ CACHE_STORE=database
 # Akun Super Admin awal (WAJIB diganti sebelum seed produksi)
 ADMIN_EMAIL=email-anda@domain.com
 ADMIN_PASSWORD=password-yang-kuat
-
-MAIL_*                # notifikasi OTP lupa password (opsional)
 ```
 
 Koneksi database dari aplikasi pengelola (HeidiSQL/DBeaver): host `127.0.0.1`,
@@ -701,7 +699,6 @@ tabrakan dengan MySQL Laragon).
 | FAQ | `/layanan/faq` | GET |
 | Registrasi Tamu (publik) | `/layanan/form-registrasi-tamu` | GET / POST |
 | Login | `/admin/login` | GET / POST |
-| Lupa password (OTP) | `/forgot-password/otp`, `/forgot-password/reset` | POST |
 | Portal Karyawan | `/karyawan/dashboard`, `/karyawan/informasi`, `/karyawan/layanan`, `/karyawan/link`, `/karyawan/kunjungan-tamu`, `/karyawan/profil` | GET / POST / PUT |
 | Panel Admin | `/admin/dashboard`, `/admin/news`, `/admin/announcements`, `/admin/galeri`, `/admin/users`, `/admin/roles`, `/admin/tamu`, `/admin/hari-libur`, `/admin/work-links`, `/admin/data-karyawan`, `/admin/master-bidang`, `/admin/master-jabatan`, `/admin/activity-logs` | GET/POST/PUT/PATCH/DELETE |
 | Pengaturan & utilitas admin | `/admin/settings`, `/admin/search`, `/admin/cari`, `/admin/notifications/poll` | GET / PUT / POST |
@@ -780,10 +777,12 @@ docker compose exec -e DB_HOST=db -e DB_PASSWORD=root app php artisan test
 2. Setiap aksi tercatat: siapa, modul, aksi, deskripsi, IP, waktu
 3. Log dapat dihapus per item atau dibersihkan seluruhnya
 
-#### 8.3.6 Lupa Password
-1. Di halaman login, klik "Lupa Password"
-2. Masukkan email terdaftar → kode OTP dikirim ke email
-3. Masukkan OTP + password baru → login kembali dengan password baru
+#### 8.3.6 Lupa Password (Reset oleh Admin)
+Tidak ada lagi alur Lupa Password mandiri di halaman login. Pemulihan password
+dilakukan oleh admin yang memiliki permission `user.reset-password`:
+1. Buka **Pengguna** → pilih akun → **Reset Password**
+2. Sampaikan password sementara yang ditampilkan sistem kepada pengguna
+3. Saat login, pengguna wajib mengganti password tersebut lebih dulu
 
 ### 8.4 Troubleshooting
 
@@ -793,7 +792,7 @@ docker compose exec -e DB_HOST=db -e DB_PASSWORD=root app php artisan test
 | CSS/aset tidak ter-load | Jalankan `php artisan optimize:clear`, lalu hard-refresh browser |
 | Error koneksi database | Cek `DB_HOST=db` di `.env` (dalam container) dan status container `db` |
 | Test gagal di dalam container | Gunakan override: `docker compose exec -e DB_HOST=db -e DB_PASSWORD=root app php artisan test` |
-| Lupa password admin | Gunakan alur OTP di halaman login, atau reset oleh Super Admin lain (permission `user.reset-password`) |
+| Lupa password admin | Minta admin lain yang memiliki permission `user.reset-password` me-reset password dari menu **Pengguna** (Super Admin dapat me-reset akun Super Admin lain, kecuali akunnya sendiri) |
 | Akses ditolak (403) | Periksa permission role Anda di menu Role (hanya Super Admin) atau hubungi Super Admin |
 
 ---

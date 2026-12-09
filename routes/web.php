@@ -289,13 +289,6 @@ Route::get('/admin/login', [\App\Http\Controllers\Auth\LoginController::class, '
 Route::post('/admin/login', [\App\Http\Controllers\Auth\LoginController::class, 'login']);
 Route::post('/admin/logout', [\App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('logout');
 
-// Lupa Password via OTP email (AJAX JSON dari modal di halaman login).
-// Rate limit 10x/menit per IP sebagai pengaman brute force di level HTTP.
-Route::group(['middleware' => 'throttle:10,1'], function () {
-    Route::post('/forgot-password/otp', [\App\Http\Controllers\Auth\ForgotPasswordController::class, 'sendOtp'])->name('password.otp.send');
-    Route::post('/forgot-password/reset', [\App\Http\Controllers\Auth\ForgotPasswordController::class, 'reset'])->name('password.reset');
-});
-
 // Ganti Password Wajib — akun yang password-nya direset admin
 // (must_change_password) diarahkan ke sini oleh middleware must.password.
 // Logout sengaja di luar middleware agar user tetap bisa keluar.
