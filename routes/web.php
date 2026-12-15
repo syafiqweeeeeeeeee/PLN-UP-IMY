@@ -188,6 +188,16 @@ Route::middleware(['auth', 'karyawan.access'])->prefix('karyawan')->name('karyaw
     Route::post('/kunjungan-tamu/{tamu}/verifikasi', [\App\Http\Controllers\Karyawan\PortalController::class, 'verifikasi'])
         ->name('kunjungan-tamu.verifikasi');
 
+    // Notifikasi kunjungan tamu (lonceng header portal).
+    // Route statis "baca-semua" didaftarkan SEBELUM wildcard {notifikasi}
+    // agar tidak tertangkap sebagai id notifikasi.
+    Route::get('/notifikasi', [\App\Http\Controllers\Karyawan\NotifikasiController::class, 'index'])
+        ->name('notifikasi.index');
+    Route::post('/notifikasi/baca-semua', [\App\Http\Controllers\Karyawan\NotifikasiController::class, 'bacaSemua'])
+        ->name('notifikasi.baca-semua');
+    Route::post('/notifikasi/{notifikasi}/baca', [\App\Http\Controllers\Karyawan\NotifikasiController::class, 'baca'])
+        ->name('notifikasi.baca');
+
     // Profil — satu-satunya bagian yang bisa diubah karyawan
     Route::get('/profil', [\App\Http\Controllers\Karyawan\PortalController::class, 'profil'])->name('profil');
     Route::put('/profil', [\App\Http\Controllers\Karyawan\PortalController::class, 'updateProfil'])->name('profil.update');    // --- Berita ---

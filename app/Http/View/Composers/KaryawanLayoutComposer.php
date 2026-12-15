@@ -3,6 +3,7 @@
 namespace App\Http\View\Composers;
 
 use App\Models\User;
+use App\Services\TamuNotifikasiService;
 use Illuminate\View\View;
 
 /**
@@ -16,6 +17,8 @@ use Illuminate\View\View;
  */
 class KaryawanLayoutComposer
 {
+    public function __construct(protected TamuNotifikasiService $notifikasi) {}
+
     public function compose(View $view): void
     {
         // RESPONS PARTIAL di level router (header X-Partial — layout karyawan):
@@ -39,6 +42,12 @@ class KaryawanLayoutComposer
             'jabatan'  => self::jabatanLabel($user),
             'initials' => $this->initials($user?->name ?? '?'),
         ]);
+
+        // Lonceng notifikasi hanya dirender oleh layout (bukan view anak),
+        // jadi query notifikasi dibatasi ke layout saja.
+        if ($view->name() === 'layouts.karyawan') {
+            $view->with('karyawanNotifs', $this->notifikasi->untukUser($user));
+        }
     }
 
     /**

@@ -9,8 +9,10 @@ use App\Models\Gallery;
 use App\Models\News;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\Tamu;
 use App\Models\User;
 use App\Observers\NameMarkerObserver;
+use App\Observers\TamuObserver;
 use App\Services\PublicPageCache;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Schema;
@@ -39,6 +41,11 @@ class AppServiceProvider extends ServiceProvider
         Role::observe(NameMarkerObserver::class);
         Permission::observe(NameMarkerObserver::class);
         User::observe(NameMarkerObserver::class);
+
+        // Notifikasi Portal Karyawan: setiap data kunjungan tamu BARU
+        // (form publik, input admin, maupun portal) langsung dikirim ke
+        // akun karyawan yang dituju — lihat TamuNotifikasiService.
+        Tamu::observe(TamuObserver::class);
 
         // View paginasi kustom di resources/views/vendor/pagination
         // (markup Bootstrap — layout app & admin memuat Bootstrap 5).
