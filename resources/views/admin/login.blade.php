@@ -5,257 +5,243 @@
 @push('styles')
 <style>
     /* ============================================================
-       LOGIN — Minimalis
-       Prinsip: latar polos, kartu putih border-tipis, input flat,
-       satu warna aksen (--pln-blue), hierarki lewat tipografi.
+       LOGIN — Minimalis, login memakai NID + password
+       Memakai token theme.css agar ikut tema terang/gelap.
        ============================================================ */
     .login-page {
-        /* Navbar memakai .fixed-top (di luar alur dokumen) — beri ruang
-           setinggi navbar agar kartu tidak tertutup saat discroll.
-           `scroll-margin` menjaga posisi tengah saat browser scroll anchoring. */
-        min-height: calc(100vh - 120px);
-        padding: calc(72px + 2rem) 1rem 2rem;
+        box-sizing: border-box;
+        min-height: 100vh;
+        padding: calc(76px + 2.5rem) 1.25rem 3rem;
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #f6f7f9;
+        background:
+            radial-gradient(circle at 15% 15%, var(--accent-soft), transparent 45%),
+            radial-gradient(circle at 85% 85%, var(--accent-soft), transparent 45%),
+            var(--bg-body);
     }
 
     .login-card {
         width: 100%;
-        max-width: 380px;
-        background: #fff;
-        border: 1px solid #eceef1;
-        border-radius: 14px;
-        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.04);
-        padding: 2.4rem 2.2rem 2rem;
+        max-width: 400px;
+        background: var(--bg-card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        box-shadow: var(--shadow-card);
+        padding: 2.4rem 2.2rem 1.8rem;
+        color: var(--ink-body);
     }
 
-    /* ---- Header: logo brand + judul ---- */
     .login-header {
         text-align: center;
-        margin-bottom: 2rem;
+        margin-bottom: 1.9rem;
     }
 
-    /* Logo brand di atas judul. Aset logo-pln.png berbentuk banner lebar
-       (ruang kosong putih di kanan tanda PLN), jadi dibingkai kotak dan
-       dipotong lewat overflow agar tanda PLN tampil simetris di tengah. */
-    .login-brand {
-        display: block;
-        width: 56px;
-        height: 56px;
-        margin: 0 auto 0.9rem;
-        overflow: hidden;
-        border-radius: 6px;
-    }
-
-    .login-brand img {
-        display: block;
-        height: 100%;
+    .login-logo {
+        height: 44px;
         width: auto;
-        max-width: none;
-        -webkit-user-drag: none;
-        user-select: none;
+        margin-bottom: 0.85rem;
+        display: inline-block;
+    }
+
+    .login-overline {
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink-faint);
+        margin-bottom: 0.5rem;
     }
 
     .login-header h2 {
         margin: 0 0 0.35rem;
-        font-size: 1.3rem;
+        font-size: 1.35rem;
         font-weight: 700;
         letter-spacing: -0.01em;
-        color: #111827;
+        color: var(--ink-heading);
     }
 
     .login-header p {
         margin: 0;
         font-size: 0.85rem;
-        color: #6b7280;
+        line-height: 1.5;
+        color: var(--ink-muted);
     }
 
-    /* ---- Label & input flat ---- */
     .form-label {
         font-weight: 600;
         font-size: 0.78rem;
-        color: #374151;
+        color: var(--ink-body);
         margin-bottom: 0.4rem;
         display: block;
     }
 
     .form-control-pln {
         width: 100%;
-        border: 1px solid #e5e7eb;
-        border-radius: 8px;
-        padding: 0.68rem 0.9rem;
+        box-sizing: border-box;
+        border: 1px solid var(--input-border);
+        border-radius: 9px;
+        padding: 0.7rem 0.9rem;
         font-size: 0.9rem;
-        background: #fff;
-        color: #111827;
+        background: var(--input-bg);
+        color: var(--input-color);
         transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .form-control-pln::placeholder { color: #b0b7c3; }
+    .form-control-pln::placeholder { color: var(--input-placeholder); }
 
     .form-control-pln:focus {
-        border-color: var(--pln-blue);
-        box-shadow: 0 0 0 3px rgba(0, 143, 168, 0.1);
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--focus-ring);
         outline: none;
     }
 
+    .form-control-pln.is-invalid {
+        border-color: #dc2626;
+    }
 
-    .field-wrap { margin-bottom: 0.25rem; }
+    .form-control-pln.is-invalid:focus {
+        border-color: #dc2626;
+        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+    }
 
-    .field-wrap + .field-wrap,
-    .field-wrap + div { margin-top: 1.1rem; }
+    .field-wrap + .field-wrap { margin-top: 1.05rem; }
 
     .input-has-toggle { position: relative; }
 
-    .input-has-toggle .form-control-pln { padding-right: 2.7rem; }
+    .input-has-toggle .form-control-pln { padding-right: 2.8rem; }
 
     .password-toggle {
         position: absolute;
-        right: 0.6rem;
+        right: 0.45rem;
         top: 50%;
         transform: translateY(-50%);
-        background: none;
+        width: 32px;
+        height: 32px;
         border: none;
-        color: #b0b7c3;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--ink-faint);
         cursor: pointer;
-        padding: 0.25rem;
-        transition: color 0.15s ease;
+        transition: color 0.15s ease, background 0.15s ease;
         display: flex;
         align-items: center;
         justify-content: center;
     }
 
-    .password-toggle:hover { color: var(--pln-blue); }
-
-    /* ---- Alert minimal: tinted background, tanpa border tebal ---- */
-    .alert-pln-error {
-        border-radius: 8px;
-        padding: 0.65rem 0.9rem;
-        font-size: 0.8rem;
-        line-height: 1.5;
-        margin-bottom: 1.4rem;
-        display: flex;
-        align-items: flex-start;
-        gap: 0.5rem;
-        background: #fef2f2;
-        color: #b91c1c;
+    .password-toggle:hover {
+        color: var(--accent);
+        background: var(--accent-soft);
     }
 
     .field-error {
         font-size: 0.76rem;
         color: #dc2626;
-        margin-top: 0.35rem;
+        margin-top: 0.4rem;
         display: flex;
-        align-items: center;
-        gap: 0.3rem;
+        align-items: flex-start;
+        gap: 0.35rem;
+        line-height: 1.4;
     }
 
-    /* ---- Tombol utama: solid, tanpa gradien ---- */
+    .field-error i { margin-top: 0.15rem; }
+
     .btn-login-pln {
         width: 100%;
         background: var(--pln-blue);
-        color: #fff;
+        color: var(--ink-on-brand);
         border: none;
-        border-radius: 8px;
-        padding: 0.75rem;
+        border-radius: 9px;
+        padding: 0.78rem;
         font-weight: 600;
         font-size: 0.9rem;
         letter-spacing: 0.01em;
-        transition: background 0.15s ease, transform 0.1s ease;
-        margin-top: 1.4rem;
+        transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+        margin-top: 1.5rem;
         display: flex;
         align-items: center;
         justify-content: center;
+        gap: 0.5rem;
     }
 
     .btn-login-pln:hover {
-        background: #007a90;
-        color: #fff;
+        background: var(--pln-blue-dark);
+        color: var(--ink-on-brand);
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
     }
 
     .btn-login-pln:active { transform: translateY(1px); }
+
+    .btn-login-pln:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px var(--focus-ring);
+    }
 
     .btn-login-pln:disabled {
         opacity: 0.65;
         cursor: not-allowed;
     }
 
-    /* ---- Footer: sunyi, tanpa garis ---- */
     .login-footer {
         text-align: center;
-        margin-top: 1.75rem;
+        margin-top: 1.5rem;
+        padding-top: 1.1rem;
+        border-top: 1px solid var(--line-soft);
         font-size: 0.72rem;
-        color: #b0b7c3;
+        color: var(--ink-faint);
     }
 
-    /* Responsive */
     @media (max-width: 480px) {
-        .login-card { padding: 2rem 1.5rem 1.6rem; }
-        .login-header h2 { font-size: 1.15rem; }
+        .login-page { padding: calc(76px + 1.5rem) 1rem 2rem; }
+        .login-card { padding: 2rem 1.4rem 1.5rem; border-radius: 14px; }
+        .login-header h2 { font-size: 1.2rem; }
     }
 </style>
 @endpush
 
 @section('content')
 <div class="login-page">
-
-    {{-- ============================================================
-         KARTU 1: FORM LOGIN
-         ============================================================ --}}
     <div class="login-card" id="loginCard">
-        {{-- Header --}}
         <div class="login-header">
-            <span class="login-brand">
-                <img
-                    src="{{ asset('assets/images/logo-pln.png') }}"
-                    alt="Portal PLTU Indramayu · PLN Nusantara Power"
-                    width="640" height="129"
-                    decoding="async">
-            </span>
+            <img src="{{ asset('assets/images/logo-pln1.png') }}" alt="PLN Nusantara Power" class="login-logo">
+            <div class="login-overline">Portal PLTU Indramayu · PLN Nusantara Power</div>
             <h2>Selamat Datang</h2>
-            <p>Silakan masuk ke panel yang tersedia</p>
+            <p>Silakan masuk menggunakan NID dan password Anda</p>
         </div>
 
-        {{-- Error alert (server-side) --}}
-        @if ($errors->any())
-        <div class="alert-pln-error">
-            <i class="fas fa-circle-exclamation"></i>
-            <span>{{ $errors->first() }}</span>
-        </div>
-        @endif
-
-        {{-- Form --}}
         <form method="POST" action="{{ route('login') }}">
             @csrf
 
-            {{-- Email --}}
+            {{-- NID --}}
             <div class="field-wrap">
-                <label for="email" class="form-label">Email</label>
+                <label for="nid" class="form-label">Masukan NID anda</label>
                 <input
-                    id="email"
-                    type="email"
-                    class="form-control-pln"
-                    name="email"
-                    value="{{ old('email') }}"
+                    id="nid"
+                    type="text"
+                    class="form-control-pln @error('nid') is-invalid @enderror"
+                    name="nid"
+                    value="{{ old('nid') }}"
                     required
-                    autocomplete="email"
-                    placeholder="nama@contoh.com">
-                @error('email')
+                    maxlength="30"
+                    autocomplete="username"
+                    inputmode="text"
+                    placeholder="Masukkan NID">
+                @error('nid')
                 <div class="field-error">
-                    <i class="fas fa-exclamation-circle"></i> {{ $message }}
+                    <i class="fas fa-circle-exclamation"></i>
+                    <span>{{ $message }}</span>
                 </div>
                 @enderror
             </div>
 
             {{-- Password --}}
-            <div class="field-wrap" style="margin-top: 1.1rem;">
+            <div class="field-wrap">
                 <label for="password" class="form-label">Password</label>
                 <div class="input-has-toggle">
                     <input
                         id="password"
                         type="password"
-                        class="form-control-pln"
+                        class="form-control-pln @error('password') is-invalid @enderror"
                         name="password"
                         required
                         autocomplete="current-password"
@@ -266,21 +252,22 @@
                 </div>
                 @error('password')
                 <div class="field-error">
-                    <i class="fas fa-exclamation-circle"></i> {{ $message }}
+                    <i class="fas fa-circle-exclamation"></i>
+                    <span>{{ $message }}</span>
                 </div>
                 @enderror
             </div>
 
-            {{-- Submit --}}
-            <button type="submit" class="btn-login-pln">Masuk</button>
+            <button type="submit" class="btn-login-pln">
+                <i class="fas fa-right-to-bracket"></i>
+                Masuk
+            </button>
         </form>
 
-        {{-- Footer --}}
         <div class="login-footer">
             PLN Nusantara Power UP Indramayu 2027
         </div>
     </div>
-
 </div>
 @endsection
 
@@ -289,7 +276,6 @@
     function togglePassword() {
         var field = document.getElementById('password');
         var icon = document.getElementById('toggleIcon');
-        // Konvensi: password tersembunyi = eye-slash, terlihat = eye
         if (field.type === 'password') {
             field.type = 'text';
             icon.classList.remove('fa-eye-slash');

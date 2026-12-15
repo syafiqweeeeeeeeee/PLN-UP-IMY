@@ -1446,7 +1446,7 @@ class DataKaryawanTest extends TestCase
             ->post($registerUrl)
             ->assertForbidden();
 
-        $this->assertFalse(User::where('email', 'calon@example.com')->exists());
+        $this->assertFalse(User::where('nid', $karyawan->nid)->exists());
         $this->assertSame(0, EmployeeProfile::query()->count());
     }
 
@@ -1474,8 +1474,9 @@ class DataKaryawanTest extends TestCase
 
         $response->assertRedirect(route('admin.karyawan_data.index'));
 
-        $user = User::where('email', 'siti.aminah@example.com')->firstOrFail();
+        $user = User::where('nid', '00501')->firstOrFail();
         $this->assertSame('Siti Aminah', $user->name);
+        $this->assertSame('00501', $user->nid);
         $this->assertSame('siti.aminah@example.com', $user->email);
         $this->assertSame('0812000111222', $user->no_hp);
         $this->assertTrue($user->must_change_password, 'Akun baru wajib mengganti kata sandi saat login pertama.');
@@ -1518,10 +1519,10 @@ class DataKaryawanTest extends TestCase
         $credentials = session('new_account_credentials');
         $plainPassword = $credentials['password'];
 
-        $this->assertSame('budi.santoso@example.com', $credentials['email']);
+        $this->assertSame('00502', $credentials['nid']);
         $this->assertGreaterThanOrEqual(12, strlen($plainPassword), 'Kata sandi sementara harus acak & cukup panjang.');
 
-        $user = User::where('email', 'budi.santoso@example.com')->firstOrFail();
+        $user = User::where('nid', '00502')->firstOrFail();
         $this->assertNotSame($plainPassword, $user->password, 'Kata sandi asli tidak boleh tersimpan di database.');
         $this->assertTrue(Hash::check($plainPassword, $user->password), 'Kata sandi sementara harus tersimpan sebagai hash Laravel.');
 
@@ -1542,36 +1543,44 @@ class DataKaryawanTest extends TestCase
             ->assertSessionMissing('new_account_credentials');
     }
 
-    public function test_register_account_disabled_and_rejected_when_email_missing_or_invalid(): void
+    public function test_register_account_uses_nid_and_allows_missing_or_invalid_email(): void
     {
         $tanpaEmail = Karyawan::factory()->create(['nid' => '00601', 'nama' => 'Tanpa Email', 'email' => null]);
         $emailRusak = Karyawan::factory()->create(['nid' => '00602', 'nama' => 'Email Rusak', 'email' => 'bukan-email']);
+        $tanpaNid   = Karyawan::factory()->create(['nid' => '   ', 'nama' => 'Tanpa NID', 'email' => 'x@example.com']);
 
         $html = $this->actingAs($this->accountManager())
             ->get(route('admin.karyawan_data.index'))
             ->assertOk()
             ->getContent();
 
-        // Pesan jelas + tombol nonaktif (tidak ada form yang bisa dikirim).
-        $this->assertStringContainsString('Email tidak valid', $html);
-        $this->assertSame(2, substr_count($html, 'Email tidak valid'));
-        $this->assertStringNotContainsString(route('admin.karyawan_data.register-account', $tanpaEmail), $html);
-        $this->assertStringNotContainsString(route('admin.karyawan_data.register-account', $emailRusak), $html);
+        // NID kosong → tombol nonaktif + pesan jelas.
+        $this->assertStringContainsString('NID tidak valid', $html);
+        $this->assertStringNotContainsString(route('admin.karyawan_data.register-account', $tanpaNid), $html);
+        // Email kosong/rusak TIDAK lagi menghalangi pendaftaran (login pakai NID).
+        $this->assertStringContainsString(route('admin.karyawan_data.register-account', $tanpaEmail), $html);
+        $this->assertStringContainsString(route('admin.karyawan_data.register-account', $emailRusak), $html);
+
+        $this->actingAs($this->accountManager())
+            ->from(route('admin.karyawan_data.index'))
+            ->post(route('admin.karyawan_data.register-account', $tanpaNid))
+            ->assertSessionHasErrors('akun');
 
         foreach ([$tanpaEmail, $emailRusak] as $karyawan) {
             $this->actingAs($this->accountManager())
-                ->from(route('admin.karyawan_data.index'))
                 ->post(route('admin.karyawan_data.register-account', $karyawan))
-                ->assertSessionHasErrors('akun');
+                ->assertRedirect(route('admin.karyawan_data.index'));
+
+            $user = User::where('nid', $karyawan->nid)->firstOrFail();
+            $this->assertNull($user->email, 'Email kosong/tidak valid tidak disimpan sebagai email akun.');
         }
 
-        // Tidak ada akun/profil baru yang terbentuk untuk kedua baris itu.
-        $this->assertSame(0, EmployeeProfile::query()->count());
+        $this->assertSame(2, EmployeeProfile::query()->count());
     }
 
-    public function test_register_account_rejects_email_already_used_by_another_account(): void
+    public function test_register_account_rejects_nid_already_used_by_another_account(): void
     {
-        User::factory()->create(['email' => 'dipakai@example.com']);
+        User::factory()->create(['nid' => '00610']);
 
         $karyawan = Karyawan::factory()->create(['nid' => '00610', 'email' => 'dipakai@example.com']);
 
@@ -1580,8 +1589,22 @@ class DataKaryawanTest extends TestCase
             ->post(route('admin.karyawan_data.register-account', $karyawan))
             ->assertSessionHasErrors('akun');
 
-        $this->assertSame(1, User::where('email', 'dipakai@example.com')->count(), 'Email duplikat tidak boleh membuat akun baru.');
+        $this->assertSame(1, User::where('nid', '00610')->count(), 'NID duplikat tidak boleh membuat akun baru.');
         $this->assertSame(0, EmployeeProfile::query()->count());
+    }
+
+    public function test_register_account_ignores_email_already_used_by_another_account(): void
+    {
+        User::factory()->create(['email' => 'dipakai@example.com']);
+
+        $karyawan = Karyawan::factory()->create(['nid' => '00615', 'email' => 'dipakai@example.com']);
+
+        $this->actingAs($this->accountManager())
+            ->post(route('admin.karyawan_data.register-account', $karyawan))
+            ->assertRedirect(route('admin.karyawan_data.index'));
+
+        $user = User::where('nid', '00615')->firstOrFail();
+        $this->assertNull($user->email, 'Email yang sudah dipakai akun lain dikosongkan, akun tetap dibuat.');
     }
 
     public function test_new_account_must_change_temporary_password_before_portal_access(): void
@@ -1597,7 +1620,7 @@ class DataKaryawanTest extends TestCase
             ->assertRedirect(route('admin.karyawan_data.index'));
 
         $tempPassword = session('new_account_credentials')['password'];
-        $user = User::where('email', 'dewi.lestari@example.com')->firstOrFail();
+        $user = User::where('nid', '00612')->firstOrFail();
 
         // Sebelum kata sandi diganti, portal/internal ditahan middleware
         // must.password meskipun password sementaranya valid.
@@ -1636,7 +1659,7 @@ class DataKaryawanTest extends TestCase
             ->post(route('admin.karyawan_data.register-account', $karyawan))
             ->assertSessionHasErrors('akun');
 
-        $this->assertSame(1, User::where('email', 'andi.wijaya@example.com')->count());
+        $this->assertSame(1, User::where('nid', '00611')->count());
         $this->assertSame(1, EmployeeProfile::query()->count());
 
         // Daftar menampilkan status, bukan tombol pendaftaran ulang.

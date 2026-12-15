@@ -43,6 +43,7 @@ return [
     | default tidak dapat ditebak.
     */
     'admin' => [
+        'nid'      => env('ADMIN_NID', 'ADMIN'),
         'email'    => env('ADMIN_EMAIL', 'admin@example.com'),
         'password' => env('ADMIN_PASSWORD', 'password123'),
     ],

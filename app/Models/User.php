@@ -115,6 +115,7 @@ class User extends Authenticatable
 
     protected $fillable = [
         'name',
+        'nid',
         'email',
         'password',
         'must_change_password',

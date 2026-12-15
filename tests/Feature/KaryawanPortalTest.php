@@ -48,7 +48,7 @@ class KaryawanPortalTest extends TestCase
         $user = $this->karyawanUser(['password' => 'password123']);
 
         $response = $this->post(route('login'), [
-            'email'    => $user->email,
+            'nid'      => $user->nid,
             'password' => 'password123',
         ]);
 
@@ -68,7 +68,7 @@ class KaryawanPortalTest extends TestCase
         $admin->roles()->sync([$role->id]);
 
         $this->post(route('login'), [
-            'email'    => $admin->email,
+            'nid'      => $admin->nid,
             'password' => 'password123',
         ])->assertRedirect(route('admin.dashboard'));
     }
@@ -88,7 +88,7 @@ class KaryawanPortalTest extends TestCase
         $user->roles()->sync([$role->id]);
 
         $this->post(route('login'), [
-            'email'    => $user->email,
+            'nid'      => $user->nid,
             'password' => 'password123',
         ])->assertRedirect(route('karyawan.dashboard'));
 
@@ -111,7 +111,7 @@ class KaryawanPortalTest extends TestCase
         $user->roles()->sync([$role->id]);
 
         $this->post(route('login'), [
-            'email'    => $user->email,
+            'nid'      => $user->nid,
             'password' => 'password123',
         ])->assertRedirect(route('admin.dashboard'));
     }

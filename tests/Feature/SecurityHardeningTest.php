@@ -169,26 +169,26 @@ class SecurityHardeningTest extends TestCase
 
     public function test_login_dibatasi_setelah_lima_percobaan_gagal(): void
     {
-        User::factory()->create([
+        $user = User::factory()->create([
             'email'    => 'user.login@example.test',
             'password' => Hash::make('password-benar'),
         ]);
 
         for ($i = 0; $i < 5; $i++) {
             $this->post('/admin/login', [
-                'email'    => 'user.login@example.test',
+                'nid'      => $user->nid,
                 'password' => 'password-salah',
-            ])->assertSessionHasErrors('email');
+            ])->assertSessionHasErrors('password');
         }
 
         $this->post('/admin/login', [
-            'email'    => 'user.login@example.test',
+            'nid'      => $user->nid,
             'password' => 'password-benar',
-        ])->assertSessionHasErrors('email');
+        ])->assertSessionHasErrors('nid');
 
         $this->assertStringContainsString(
             'Terlalu banyak percobaan',
-            (string) session('errors')?->first('email')
+            (string) session('errors')?->first('nid')
         );
         $this->assertGuest();
     }

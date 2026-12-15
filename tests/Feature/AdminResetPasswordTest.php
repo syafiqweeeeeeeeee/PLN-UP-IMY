@@ -216,7 +216,7 @@ class AdminResetPasswordTest extends TestCase
         ]);
 
         $this->post(route('login'), [
-            'email'    => 'sementara@example.com',
+            'nid'      => $user->nid,
             'password' => 'sementara123',
         ])->assertRedirect(route('account.password-notice'));
 

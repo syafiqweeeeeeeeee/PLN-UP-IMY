@@ -66,6 +66,7 @@ class UserOrgHierarchyTest extends TestCase
     {
         return array_merge([
             'name'                  => 'Budi Test',
+            'nid'                   => 'NID-BUDI-HIERARKI',
             'email'                 => 'budi.hierarki@example.com',
             'password'              => 'password123',
             'password_confirmation' => 'password123',
@@ -185,6 +186,7 @@ class UserOrgHierarchyTest extends TestCase
         $this->actingAs($this->admin())
             ->from(route('admin.users.create'))
             ->post(route('admin.users.store'), $this->payload([
+                'nid' => 'NID-SENIOR-4',
                 'email' => 'senior.keempat@example.com',
                 'bidang_id' => $induk->id,
                 'jabatan_id' => $jabatan->id,
@@ -211,6 +213,7 @@ class UserOrgHierarchyTest extends TestCase
 
         $this->actingAs($this->admin())
             ->post(route('admin.users.store'), $this->payload([
+                'nid' => 'NID-SENIOR-AKTIF',
                 'email' => 'senior.aktif@example.com',
                 'bidang_id' => $induk->id,
                 'jabatan_id' => $jabatan->id,
@@ -297,6 +300,7 @@ class UserOrgHierarchyTest extends TestCase
         // tetap dibersihkan server.
         $this->actingAs($this->admin())
             ->post(route('admin.users.store'), $this->payload([
+                'nid'            => 'NID-PAK-SUPER',
                 'email'          => 'pak.super@example.com',
                 'role_id'        => $superAdmin->id,
                 'level_jabatan'  => 'senior_manager',
@@ -339,6 +343,7 @@ class UserOrgHierarchyTest extends TestCase
 
         $this->actingAs($this->admin())
             ->post(route('admin.users.store'), $this->payload([
+                'nid' => 'NID-DEWI-ADM-BIDANG',
                 'email' => 'dewi.admin.bidang@example.com',
                 'role_id' => $adminBidang->id,
                 'level_jabatan' => 'senior_manager', // diabaikan
@@ -366,6 +371,7 @@ class UserOrgHierarchyTest extends TestCase
         $this->actingAs($this->admin())
             ->from(route('admin.users.create'))
             ->post(route('admin.users.store'), $this->payload([
+                'nid' => 'NID-SUPER-4',
                 'email' => 'super.keempat@example.com',
                 'role_id' => $superAdmin->id,
             ]))

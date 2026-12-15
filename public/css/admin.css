@@ -1860,11 +1860,16 @@ textarea.form-control-pln { resize: vertical; min-height: 110px; }
 /* --- Custom Pagination (pola news-pagination) --- */
 .page-pagination {
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.65rem;
     margin-top: 1.5rem;
+    text-align: center;
 }
 .page-pagination .pagination {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 0.35rem;
     list-style: none;
     padding: 0;

@@ -99,6 +99,7 @@ class UserMasterBidangJabatanTest extends TestCase
     {
         return array_merge([
             'name'                 => 'Budi Master',
+            'nid'                  => 'NID-BUDI-MASTER',
             'email'                => 'budi.master@example.com',
             'password'             => 'password123',
             'password_confirmation' => 'password123',
@@ -454,6 +455,7 @@ class UserMasterBidangJabatanTest extends TestCase
         $this->actingAs($this->superAdminActor())
             ->put(route('admin.users.update', $user), [
                 'name'                 => $user->name,
+                'nid'                  => $user->nid,
                 'email'                => $user->email,
                 'role_id'              => $this->karyawanRole()->id,
                 'level_jabatan'        => 'staf',
@@ -477,6 +479,7 @@ class UserMasterBidangJabatanTest extends TestCase
             ->from(route('admin.users.edit', $user))
             ->put(route('admin.users.update', $user), [
                 'name'                 => $user->name,
+                'nid'                  => $user->nid,
                 'email'                => $user->email,
                 'role_id'              => $this->karyawanRole()->id,
                 'level_jabatan'        => 'staf',
@@ -507,6 +510,7 @@ class UserMasterBidangJabatanTest extends TestCase
         $this->actingAs($this->superAdminActor())
             ->put(route('admin.users.update', $user), [
                 'name'           => $user->name,
+                'nid'            => $user->nid,
                 'email'          => $user->email,
                 'role_id'        => $this->karyawanRole()->id,
                 'level_jabatan'  => 'staf',

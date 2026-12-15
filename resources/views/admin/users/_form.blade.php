@@ -222,15 +222,34 @@
 
             <div class="col-md-6">
                 <div class="form-group">
+                    <label class="form-group-label" for="nid">
+                        NID (untuk login) <span class="required">*</span>
+                        @if ($isSuperAdminEdit)<span class="text-muted" style="font-size:0.7rem;">(dikunci)</span>@endif
+                    </label>
+                    <div class="input-icon">
+                        <i class="fas fa-id-card icon"></i>
+                        <input type="text" id="nid" name="nid" class="form-input"
+                               value="{{ old('nid', $user->nid ?? '') }}"
+                               {{ $isLockedEdit ? 'readonly' : 'required' }}
+                               maxlength="30" autocomplete="username" placeholder="Nomor Induk Pegawai/Karyawan">
+                    </div>
+                    @error('nid')
+                        <div class="form-error"><i class="fas fa-exclamation-circle"></i> {{ $message }}</div>
+                    @enderror
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="form-group">
                     <label class="form-group-label" for="email">
-                        Email <span class="required">*</span>
+                        Email
                         @if ($isSuperAdminEdit)<span class="text-muted" style="font-size:0.7rem;">(dikunci)</span>@endif
                     </label>
                     <div class="input-icon">
                         <i class="fas fa-envelope icon"></i>
                         <input type="email" id="email" name="email" class="form-input"
                                value="{{ old('email', $user->email ?? '') }}"
-                               {{ $isLockedEdit ? 'readonly' : 'required' }}
+                               {{ $isLockedEdit ? 'readonly' : '' }}
                                autocomplete="email" placeholder="email@contoh.com">
                     </div>
                     @error('email')

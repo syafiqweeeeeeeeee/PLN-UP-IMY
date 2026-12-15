@@ -92,6 +92,7 @@ class DirectPermissionTest extends TestCase
 
         return array_merge([
             'name'           => 'Admin Operasi Baru',
+            'nid'            => 'NID-ADM-OPS-BARU',
             'email'          => 'admin.ops.baru@example.com',
             'password'       => 'rahasia123',
             'password_confirmation' => 'rahasia123',
@@ -292,6 +293,7 @@ class DirectPermissionTest extends TestCase
         $this->actingAs($admin)
             ->put(route('admin.users.update', $user), $this->validPayload([
                 'name'           => 'Admin Operasi (Diperbarui)',
+                'nid'            => $user->nid,
                 'email'          => $user->email,
                 'password'       => '',
                 'password_confirmation' => '',
@@ -329,6 +331,7 @@ class DirectPermissionTest extends TestCase
         $this->actingAs($user)
             ->put(route('admin.users.update', $user), [
                 'name'                  => $user->name,
+                'nid'                   => $user->nid,
                 'email'                 => $user->email,
                 'password'              => '',
                 'password_confirmation' => '',
@@ -357,6 +360,7 @@ class DirectPermissionTest extends TestCase
         $this->actingAs($admin)
             ->put(route('admin.users.update', $user), $this->validPayload([
                 'name' => 'Tanpa Ganti Password',
+                'nid' => $user->nid,
                 'email' => $user->email,
                 'password' => '',
                 'password_confirmation' => '',
@@ -380,6 +384,7 @@ class DirectPermissionTest extends TestCase
         $this->actingAs($admin)
             ->put(route('admin.users.update', $user), $this->validPayload([
                 'name' => 'Tanpa Bidang',
+                'nid' => $user->nid,
                 'email' => $user->email,
                 'password' => '',
                 'password_confirmation' => '',

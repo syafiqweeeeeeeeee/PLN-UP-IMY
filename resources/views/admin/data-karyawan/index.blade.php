@@ -697,8 +697,8 @@
                 <div class="value">{{ $newAccount['name'] }}</div>
             </div>
             <div class="dk-credential-item">
-                <small>Email (untuk login)</small>
-                <div class="value">{{ $newAccount['email'] }}</div>
+                <small>NID (untuk login)</small>
+                <div class="value">{{ $newAccount['nid'] }}</div>
             </div>
             <div class="dk-credential-item">
                 <small>Kata Sandi Sementara</small>
@@ -920,24 +920,24 @@
                         @can('users.create')
                             @php
                                 $akun = $akunByKaryawanId[$karyawan->id] ?? null;
-                                $emailKaryawan = trim((string) $karyawan->email);
-                                $emailValid = filter_var($emailKaryawan, FILTER_VALIDATE_EMAIL) !== false;
+                                $nidKaryawan = trim((string) $karyawan->nid);
+                                $nidValid = $nidKaryawan !== '';
                             @endphp
                             @if ($akun !== null)
                                 <span class="dk-account-badge" title="Data karyawan ini sudah terhubung dengan akun pengguna">
                                     <i class="fas fa-circle-check"></i> Sudah Terdaftar
                                 </span>
-                            @elseif (! $emailValid)
+                            @elseif (! $nidValid)
                                 <button type="button" class="dk-action-btn account" disabled
-                                        title="Email karyawan kosong atau tidak valid. Perbaiki lewat tombol Edit sebelum mendaftarkan akun.">
+                                        title="NID karyawan kosong. Perbaiki lewat tombol Edit sebelum mendaftarkan akun.">
                                     <i class="fas fa-user-plus"></i>
                                 </button>
-                                <span class="dk-account-note">Email tidak valid</span>
+                                <span class="dk-account-note">NID tidak valid</span>
                             @else
                                 {{-- Konfirmasi dua tombol via SweetAlert (AdminSwal di layout). --}}
                                 <form method="POST" action="{{ route('admin.karyawan_data.register-account', $karyawan) }}"
                                       data-swal-confirm-title="Daftarkan Akun Pengguna?"
-                                      data-swal-confirm="Daftarkan akun pengguna untuk {{ $karyawan->nama }} (NID {{ $karyawan->nid }}) dengan email {{ $emailKaryawan }}? Kata sandi sementara akan dibuat otomatis dan hanya ditampilkan sekali.">
+                                      data-swal-confirm="Daftarkan akun pengguna untuk {{ $karyawan->nama }} dengan NID {{ $nidKaryawan }}? Kata sandi sementara akan dibuat otomatis dan hanya ditampilkan sekali.">
                                     @csrf
                                     <button type="submit" class="dk-action-btn account" title="Daftarkan Akun" aria-label="Daftarkan Akun">
                                         <i class="fas fa-user-plus"></i>
@@ -973,7 +973,7 @@
 {{-- ============ INFO HALAMAN + PAGINATION ============ --}}
 @if ($karyawans->total() > 0)
 <div class="page-pagination">
-    <div style="font-size:0.78rem; color:#6b7280; margin-bottom:0.5rem;">
+    <div style="font-size:0.78rem; color:#6b7280;">
         Menampilkan baris {{ $karyawans->firstItem() }}–{{ $karyawans->lastItem() }}
         dari <b>{{ $karyawans->total() }}</b> data
         (halaman {{ $karyawans->currentPage() }} dari {{ $karyawans->lastPage() }})
@@ -1086,12 +1086,21 @@
 
         var previewUrl = @json(route('admin.karyawan_data.map-master-preview'));
 
+        function escHtml(value) {
+            return String(value === undefined || value === null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         function item(value, label) {
-            return '<div class="dk-summary-item"><b>' + value + '</b><small>' + label + '</small></div>';
+            return '<div class="dk-summary-item"><b>' + escHtml(value) + '</b><small>' + escHtml(label) + '</small></div>';
         }
 
         function names(list) {
-            return list.map(function (row) { return row.nama + ' (' + row.jumlah + ')'; }).join(' · ');
+            return list.map(function (row) { return escHtml(row.nama) + ' (' + escHtml(row.jumlah) + ')'; }).join(' · ');
         }
 
         function render(data) {

@@ -318,7 +318,8 @@ class UserController extends Controller
     {
         return [
             'name'     => 'required|string|max:255',
-            'email'    => 'required|email|unique:users,email' . ($isCreate ? '' : ',' . $userId),
+            'nid'      => 'required|string|max:30|unique:users,nid' . ($isCreate ? '' : ',' . $userId),
+            'email'    => 'nullable|email|unique:users,email' . ($isCreate ? '' : ',' . $userId),
             'password' => $isCreate ? 'required|min:8|confirmed' : 'nullable|min:8|confirmed',
             'role_id'  => 'required|integer|exists:roles,id',
             'no_hp'    => 'required|string|max:20',

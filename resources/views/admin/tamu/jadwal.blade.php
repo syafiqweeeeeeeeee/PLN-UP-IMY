@@ -664,9 +664,21 @@
     var modalTanggal = document.getElementById('jdwlModalTanggal');
     var btnClose = document.getElementById('jdwlModalClose');
 
-    function buatBadgeTamuan(item) {
-        var detailRows = '';
+    function escHtml(value) {
+        return String(value === undefined || value === null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
 
+    function safeUrl(value) {
+        var url = String(value === undefined || value === null ? '' : value).trim();
+        return /^(https?:\/\/|mailto:|tel:|\/)/i.test(url) ? url : '';
+    }
+
+    function buatBadgeTamuan(item) {
         function row(label, valueHtml) {
             if (valueHtml === undefined || valueHtml === null || valueHtml === '') return '';
             return '<div class="jdwl-detail-row">' +
@@ -675,48 +687,52 @@
                    '</div>';
         }
 
-        var namaWa = item.nama;
-        if (item.wa_url) {
-            namaWa = '<a href="' + item.wa_url + '" target="_blank" rel="noopener" ' +
+        var namaWa = escHtml(item.nama);
+        var waUrl = safeUrl(item.wa_url);
+        if (waUrl) {
+            namaWa = '<a href="' + escHtml(waUrl) + '" target="_blank" rel="noopener" ' +
                      'style="text-decoration:none; color:inherit;">' + namaWa + '</a>';
         }
 
         var tujuan = [item.tujuan, item.jabatan, item.orang]
             .filter(function (v) { return v && v !== ''; })
+            .map(escHtml)
             .join(' — ');
 
         var kontakWa = '';
-        if (item.wa_url) {
-            kontakWa = '<a href="' + item.wa_url + '" target="_blank" rel="noopener" class="jdwl-wa-link">' +
-                       '<i class="fab fa-whatsapp"></i>' + (item.no_hp || '') + '</a>';
+        if (waUrl) {
+            kontakWa = '<a href="' + escHtml(waUrl) + '" target="_blank" rel="noopener" class="jdwl-wa-link">' +
+                       '<i class="fab fa-whatsapp"></i>' + escHtml(item.no_hp || '') + '</a>';
         } else if (item.no_hp) {
-            kontakWa = '<span style="font-size:0.78rem; color:#6b7280;">' + item.no_hp + '</span>';
+            kontakWa = '<span style="font-size:0.78rem; color:#6b7280;">' + escHtml(item.no_hp) + '</span>';
+        }
+        if (item.email) {
+            kontakWa += '<br><a href="mailto:' + escHtml(item.email) + '">' + escHtml(item.email) + '</a>';
         }
 
-        var dok = '';
-        if (item.dokumen) {
-            dok = '<a href="' + item.dokumen + '" target="_blank" rel="noopener">Dokumen pendukung</a>';
-        } else {
-            dok = '<span style="color:#cbd5e1;">—</span>';
-        }
+        var dokUrl = safeUrl(item.dokumen);
+        var dok = dokUrl
+            ? '<a href="' + escHtml(dokUrl) + '" target="_blank" rel="noopener">Dokumen pendukung</a>'
+            : '<span style="color:#cbd5e1;">—</span>';
+
+        var statusClass = ['menunggu', 'disetujui', 'ditolak', 'selesai'].indexOf(item.status) !== -1
+            ? item.status : 'menunggu';
 
         return '<div class="jdwl-tamu-card">' +
                    '<div class="jdwl-tamu-head">' +
                        '<div class="jdwl-tamu-nama">' + namaWa +
-                           (item.nik ? '<span class="jdwl-tamu-nik">NIK ' + item.nik + '</span>' : '') +
+                           (item.nik ? '<span class="jdwl-tamu-nik">NIK ' + escHtml(item.nik) + '</span>' : '') +
                        '</div>' +
-                       '<span class="tamu-badge ' + item.status + '">' +
-                           '<i class="fas fa-circle"></i> ' + item.status_label +
+                       '<span class="tamu-badge ' + statusClass + '">' +
+                           '<i class="fas fa-circle"></i> ' + escHtml(item.status_label) +
                        '</span>' +
                    '</div>' +
-                   row('Jam Kunjungan', '<strong>' + item.jam + '</strong>' +
-                       (item.jumlah_tamu ? ' · ' + item.jumlah_tamu + ' tamu' : '')) +
-                   row('Instansi', item.instansi) +
-                   row('Kontak', kontakWa + (item.email
-                       ? '<br><a href="mailto:' + item.email + '">' + item.email + '</a>'
-                       : item.email ? '<br>' + item.email : '')) +
+                   row('Jam Kunjungan', '<strong>' + escHtml(item.jam) + '</strong>' +
+                       (item.jumlah_tamu ? ' · ' + escHtml(item.jumlah_tamu) + ' tamu' : '')) +
+                   row('Instansi', escHtml(item.instansi)) +
+                   row('Kontak', kontakWa) +
                    row('Ditemui', tujuan) +
-                   row('Keperluan', item.keperluan) +
+                   row('Keperluan', escHtml(item.keperluan)) +
                    row('Dokumen', dok) +
                '</div>';
     }
