@@ -714,9 +714,11 @@ Route::middleware(['auth', 'admin.access'])->group(function () {
         Route::get('/search', \App\Http\Controllers\Admin\AdminSearchController::class)
             ->name('search');
 
-        // Lonceng notifikasi topbar: poll JSON (dot & badge live) + tandai
-        // tamu sudah dilihat saat dropdown dibuka.
+        // Lonceng notifikasi topbar: poll JSON, tandai satu item dibaca,
+        // tandai semua dibaca, + alias lama /seen.
         Route::get('/notifications/poll', [\App\Http\Controllers\Admin\NotificationController::class, 'poll'])->name('notifications.poll');
+        Route::post('/notifications/read', [\App\Http\Controllers\Admin\NotificationController::class, 'read'])->name('notifications.read');
+        Route::post('/notifications/read-all', [\App\Http\Controllers\Admin\NotificationController::class, 'readAll'])->name('notifications.read-all');
         Route::post('/notifications/seen', [\App\Http\Controllers\Admin\NotificationController::class, 'seen'])->name('notifications.seen');
 
     });

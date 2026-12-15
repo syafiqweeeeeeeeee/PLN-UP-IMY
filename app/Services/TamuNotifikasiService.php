@@ -23,7 +23,10 @@ use Illuminate\Support\Facades\Schema;
 class TamuNotifikasiService
 {
     /** Jumlah notifikasi terbaru yang ditampilkan di dropdown header. */
-    public const LIMIT = 8;
+    public const LIMIT = 4;
+
+    /** Notifikasi sudah dibaca yang lebih tua dari ini tidak ditampilkan. */
+    private const RETENTION_DAYS = 7;
 
     /** Hasil cek tabel untuk request ini (null = belum dicek). */
     private ?bool $tabelSiap = null;
@@ -135,11 +138,21 @@ class TamuNotifikasiService
             return ['items' => [], 'unread_count' => 0];
         }
 
+        // Tampilkan maksimal 4 item terbaru di dropdown.
+        $limit = max(1, min($limit, self::LIMIT));
+
         $query = TamuNotifikasi::query()->where('user_id', $user->id);
 
         $unread = (clone $query)->belumDibaca()->count();
 
+        $cutoff = now()->subDays(self::RETENTION_DAYS);
+
         $items = $query
+            ->where(function ($listQuery) use ($cutoff) {
+                // Sembunyikan notifikasi yang sudah dibaca & berusia > 7 hari.
+                $listQuery->whereNull('read_at')
+                    ->orWhere('created_at', '>=', $cutoff);
+            })
             ->with(['tamu' => fn ($tamu) => $tamu->select(
                 'id', 'nama', 'instansi', 'keperluan', 'tanggal_kunjungan',
                 'checked_in_at', 'created_at'

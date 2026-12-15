@@ -127,6 +127,7 @@ class TamuNotifikasiPortalTest extends TestCase
             ->assertSee('kryNotifBadge', false)
             ->assertSee('Notifikasi Kunjungan')
             ->assertSee('Baca semua')
+            ->assertSee('Lihat semua kunjungan')
             // Isi dropdown: nama tamu, instansi, keperluan, waktu.
             ->assertSee('Budi Santoso')
             ->assertSee('PT Mitra Uji')
@@ -243,6 +244,43 @@ class TamuNotifikasiPortalTest extends TestCase
             ['items' => [], 'unread_count' => 0],
             $service->untukUser($user)
         );
+    }
+
+    public function test_dropdown_karyawan_maksimal_4_item_terbaru(): void
+    {
+        $user = $this->karyawanUser();
+
+        for ($i = 1; $i <= 6; $i++) {
+            $this->tamu([
+                'nik' => '32011234567800' . str_pad((string) $i, 2, '0', STR_PAD_LEFT),
+                'nama' => 'Tamu Portal ' . $i,
+            ]);
+        }
+
+        $data = app(TamuNotifikasiService::class)->untukUser($user);
+
+        $this->assertCount(4, $data['items']);
+        $this->assertSame('Tamu Portal 6', $data['items'][0]['nama']);
+    }
+
+    public function test_notifikasi_karyawan_sudah_dibaca_lebih_dari_7_hari_tidak_ditampilkan(): void
+    {
+        $user = $this->karyawanUser();
+        $this->tamu(['nama' => 'Tamu Lama Dibaca']);
+        $this->tamu(['nik' => '3201123456780009', 'nama' => 'Tamu Baru']);
+
+        $lama = TamuNotifikasi::query()
+            ->whereHas('tamu', fn ($q) => $q->where('nama', 'Tamu Lama Dibaca'))
+            ->firstOrFail();
+        $lama->forceFill([
+            'read_at' => now()->subDays(8),
+            'created_at' => now()->subDays(8),
+        ])->saveQuietly();
+
+        $data = app(TamuNotifikasiService::class)->untukUser($user);
+
+        $this->assertCount(1, $data['items']);
+        $this->assertSame('Tamu Baru', $data['items'][0]['nama']);
     }
 
     public function test_notifikasi_tidak_duplikat_untuk_tamu_yang_sama(): void

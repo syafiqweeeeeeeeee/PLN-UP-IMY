@@ -484,7 +484,7 @@
         }
 
         .kry-notif-list {
-            max-height: 340px;
+            max-height: 280px;
             overflow-y: auto;
         }
 
@@ -960,7 +960,7 @@
                         </div>
                         <div class="kry-notif-foot">
                             <a href="{{ route('karyawan.kunjungan-tamu') }}">
-                                Lihat semua kunjungan tamu <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                                Lihat semua kunjungan <i class="fas fa-arrow-right" aria-hidden="true"></i>
                             </a>
                         </div>
                     </div>
@@ -1181,6 +1181,8 @@
 
             function renderItems(items) {
                 if (!list) return;
+
+                items = (items || []).slice(0, 4);
 
                 if (!items.length) {
                     list.innerHTML = '<div class="kry-notif-empty">' +
