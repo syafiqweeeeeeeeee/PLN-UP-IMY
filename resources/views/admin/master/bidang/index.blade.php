@@ -334,8 +334,17 @@
 
         var previewUrl = @json(route('admin.master_bidang.map-legacy-preview'));
 
+        function escHtml(value) {
+            return String(value === undefined || value === null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         function item(value, label) {
-            return '<div class="mb-summary-item"><b>' + value + '</b><small>' + label + '</small></div>';
+            return '<div class="mb-summary-item"><b>' + escHtml(value) + '</b><small>' + escHtml(label) + '</small></div>';
         }
 
         function render(data) {
@@ -348,16 +357,16 @@
             var parts = [];
             if (data.items.length) {
                 parts.push('<b>Akan diubah:</b><ul class="mb-code-list">' + data.items.map(function (row) {
-                    var target = row.department_code ? 'bidang=' + row.department_code : '';
-                    if (row.sub_department_code) target += (target ? ', ' : '') + 'sub=' + row.sub_department_code;
-                    return '<li>' + row.nama + ' → ' + target + '</li>';
+                    var target = row.department_code ? 'bidang=' + escHtml(row.department_code) : '';
+                    if (row.sub_department_code) target += (target ? ', ' : '') + 'sub=' + escHtml(row.sub_department_code);
+                    return '<li>' + escHtml(row.nama) + ' → ' + target + '</li>';
                 }).join('') + '</ul>');
             }
             lists.innerHTML = parts.join('');
 
             note.innerHTML = data.no_code_total > 0
-                ? '<i class="fas fa-circle-exclamation me-1"></i>' + data.no_code_total
-                    + ' baris tetap tanpa kode bidang (tidak diubah): ' + data.no_code.join(' · ')
+                ? '<i class="fas fa-circle-exclamation me-1"></i>' + escHtml(data.no_code_total)
+                    + ' baris tetap tanpa kode bidang (tidak diubah): ' + data.no_code.map(escHtml).join(' · ')
                     + ' — isi manual lewat form Edit Bidang bila perlu.'
                 : (data.rows_updated === 0
                     ? '<i class="fas fa-circle-check me-1" style="color:#15803d;"></i>Semua kode sudah terisi — tidak ada perubahan.'

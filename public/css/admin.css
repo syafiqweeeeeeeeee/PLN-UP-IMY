@@ -565,6 +565,129 @@ html.theme-dark .topbar-dropdown-footer { background: var(--panel); color: var(-
 html.theme-dark .topbar-dropdown-footer:hover { color: var(--pln-cyan); }
 
 /* ============================================
+   NOTIFIKASI TOPBAR — daftar, aksi baca, ringkasan
+   ============================================ */
+.topbar-notif-dropdown {
+    width: 360px;
+    max-width: 92vw;
+}
+
+.topbar-notif-head {
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.topbar-notif-head > span {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.topbar-notif-markall {
+    border: none;
+    background: transparent;
+    color: var(--pln-blue);
+    font-family: inherit;
+    font-size: 0.7rem;
+    font-weight: 600;
+    line-height: 1.2;
+    padding: 0.25rem 0.45rem;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.topbar-notif-markall:hover,
+.topbar-notif-markall:focus-visible {
+    background: var(--panel);
+    color: var(--pln-blue-dark);
+}
+
+html.theme-dark .topbar-notif-markall { color: var(--pln-cyan); }
+html.theme-dark .topbar-notif-markall:hover,
+html.theme-dark .topbar-notif-markall:focus-visible {
+    background: var(--panel-2);
+    color: #bfe7f3;
+}
+
+.topbar-notif-list {
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+.topbar-notif-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.55rem 1rem;
+    background: var(--pln-gray);
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.7rem;
+    color: var(--ink-muted);
+}
+
+.topbar-notif-summary span {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.topbar-notif-summary i { color: var(--pln-blue); }
+
+html.theme-dark .topbar-notif-summary {
+    background: var(--panel);
+    border-color: var(--line);
+    color: var(--ink-muted);
+}
+html.theme-dark .topbar-notif-summary i { color: var(--pln-cyan); }
+
+.topbar-notif-item {
+    align-items: flex-start;
+}
+
+.topbar-notif-item .topbar-dropdown-icon { margin-top: 2px; }
+
+.topbar-notif-item .topbar-dropdown-body {
+    flex: 1;
+    gap: 2px;
+}
+
+.topbar-notif-item .topbar-dropdown-text {
+    white-space: normal;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.topbar-notif-item.is-unread {
+    box-shadow: inset 3px 0 0 var(--pln-blue);
+}
+
+html.theme-dark .topbar-notif-item.is-unread {
+    box-shadow: inset 3px 0 0 var(--pln-yellow);
+}
+
+.topbar-notif-item.is-unread .topbar-dropdown-text { font-weight: 600; }
+
+.topbar-dropdown-detail {
+    font-size: 0.7rem;
+    line-height: 1.35;
+    color: var(--ink-muted);
+    overflow-wrap: anywhere;
+}
+
+.topbar-notif-item .topbar-dropdown-time {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.68rem;
+    color: var(--ink-faint);
+}
+
+html.theme-dark .topbar-dropdown-detail { color: var(--ink-muted); }
+html.theme-dark .topbar-notif-item .topbar-dropdown-time { color: var(--ink-faint); }
+
+/* ============================================
    TOPBAR SEARCH OVERLAY
    ============================================ */
 .topbar-search-overlay {
@@ -1860,11 +1983,16 @@ textarea.form-control-pln { resize: vertical; min-height: 110px; }
 /* --- Custom Pagination (pola news-pagination) --- */
 .page-pagination {
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.65rem;
     margin-top: 1.5rem;
+    text-align: center;
 }
 .page-pagination .pagination {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 0.35rem;
     list-style: none;
     padding: 0;

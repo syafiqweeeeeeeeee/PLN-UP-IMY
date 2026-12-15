@@ -33,6 +33,7 @@ class KaryawanUserSeeder extends Seeder
 
         if (! $user->exists) {
             $user->name     = 'Naufal Adzmi';
+            $user->nid      = 'KRY-001';
             $user->password = Hash::make('karyawan123');
             $user->role     = $karyawan->name;
             $user->role_id  = $karyawan->id;

@@ -44,7 +44,7 @@ class DatabaseSeeder extends Seeder
         // firstOrCreate agar seeder aman dijalankan berulang (tidak error duplicate)
         User::firstOrCreate(
             ['email' => 'test@example.com'],
-            ['name' => 'Test User', 'password' => 'password123']
+            ['name' => 'Test User', 'nid' => 'TEST001', 'password' => 'password123']
         );
     }
 }

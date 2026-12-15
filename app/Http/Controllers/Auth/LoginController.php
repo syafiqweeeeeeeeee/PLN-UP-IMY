@@ -15,7 +15,7 @@ use Illuminate\View\View;
 
 class LoginController extends Controller
 {
-    /** Maksimal percobaan login per email+IP sebelum dijeda. */
+    /** Maksimal percobaan login per NID+IP sebelum dijeda. */
     private const MAX_ATTEMPTS = 5;
 
     /** Jeda (detik) setelah batas percobaan terlampaui. */
@@ -28,41 +28,50 @@ class LoginController extends Controller
 
     public function login(LoginRequest $request): RedirectResponse
     {
-        $credentials = $request->only('email', 'password');
+        $nid = trim((string) $request->input('nid'));
+        $password = (string) $request->input('password');
 
-        // Brute-force guard: batasi percobaan per pasangan email + IP agar
+        // Brute-force guard: batasi percobaan per pasangan NID + IP agar
         // password tidak bisa ditebak terus-menerus dari satu sumber.
-        $throttleKey = Str::lower((string) $credentials['email']) . '|' . $request->ip();
+        $throttleKey = Str::lower($nid) . '|' . $request->ip();
 
         if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS)) {
             $seconds = max((int) RateLimiter::availableIn($throttleKey), 1);
 
             throw ValidationException::withMessages([
-                'email' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$seconds} detik.",
+                'nid' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$seconds} detik.",
             ]);
         }
 
-        $user = \App\Models\User::where('email', $credentials['email'])->first();
+        $user = \App\Models\User::where('nid', $nid)->first();
 
-        // passwordMatches() menerima hash bcrypt maupun argon2id, sehingga
-        // akun hasil import database dari server lama tetap bisa masuk.
-        if (! $user || ! $user->passwordMatches($credentials['password'])) {
+        if (! $user) {
             RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
 
             return back()
-                ->withInput($request->only('email'))
-                ->withErrors(['email' => trans('auth.failed')]);
+                ->withInput($request->only('nid'))
+                ->withErrors(['nid' => 'NID tidak ditemukan.']);
         }
 
-        // Akun NONAKTIF ditolak SEBELUM sesi dibuat. Pesannya sengaja
-        // sama dengan kredensial salah agar status akun tidak bocor ke
-        // penebak password; hit rate-limit tetap dihitung.
+        // passwordMatches() menerima hash bcrypt maupun argon2id, sehingga
+        // akun hasil import database dari server lama tetap bisa masuk.
+        if (! $user->passwordMatches($password)) {
+            RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
+
+            return back()
+                ->withInput($request->only('nid'))
+                ->withErrors(['password' => 'Password salah.']);
+        }
+
+        // Akun NONAKTIF ditolak SEBELUM sesi dibuat. Pesan generik di kolom
+        // NID agar status akun tidak bocor ke penebak password; hit rate-limit
+        // tetap dihitung.
         if (! $user->isActive()) {
             RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
 
             return back()
-                ->withInput($request->only('email'))
-                ->withErrors(['email' => trans('auth.failed')]);
+                ->withInput($request->only('nid'))
+                ->withErrors(['nid' => 'Akun tidak aktif. Hubungi administrator.']);
         }
 
         // Login berhasil → hitungan percobaan gagal direset.

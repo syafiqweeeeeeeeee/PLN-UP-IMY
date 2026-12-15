@@ -405,31 +405,79 @@
                         <i class="fas fa-moon" data-theme-icon></i>
                     </button>
 
-                    {{-- NOTIFIKASI — dropdown dari data nyata (tamu baru belum dibaca, draft) --}}
+                    {{-- NOTIFIKASI — kunjungan tamu baru, draft konten, aktivitas penting --}}
+                    @php
+                        $notifUnread     = (int) ($topbarNotifs['unread_count'] ?? 0);
+                        $notifNewTamu    = (int) ($topbarNotifs['new_tamu_count'] ?? 0);
+                        $notifDraftCount = (int) ($topbarNotifs['draft_count'] ?? 0);
+                        $notifItems      = $topbarNotifs['items'] ?? [];
+                        // Detail item dirender langsung di Dashboard; halaman admin
+                        // lain memuatnya lewat polling saat halaman/tombol lonceng
+                        // dibuka agar markup halaman lain tetap ringan & fokus.
+                        $notifShowDetails = request()->routeIs('admin.dashboard');
+                    @endphp
                     <div class="topbar-dropdown-wrap">
-                        <button class="topbar-icon-btn" id="notifBtn" title="Notifikasi" aria-label="Notifikasi"
+                        <button class="topbar-icon-btn {{ $notifUnread > 0 ? 'has-unread' : '' }}" id="notifBtn" title="Notifikasi"
+                                aria-label="Notifikasi{{ $notifUnread > 0 ? ' — ' . $notifUnread . ' belum dibaca' : '' }}"
                                 aria-haspopup="true" aria-expanded="false" data-dropdown-toggle="notifDropdown">
                             <i class="fas fa-bell"></i>
-                            <span class="notif-badge-btn" id="notifBadge" hidden>0</span>
+                            <span class="notif-badge-btn" id="notifBadge" {{ $notifUnread === 0 ? 'hidden' : '' }}>{{ $notifUnread > 99 ? '99+' : $notifUnread }}</span>
                         </button>
-                        <div class="topbar-dropdown" id="notifDropdown" role="menu" aria-label="Daftar notifikasi">
-                            <div class="topbar-dropdown-head">Notifikasi</div>
-                            <div id="notifList">
-                                @forelse ($topbarNotifs['items'] as $notif)
-                                    <a href="{{ $notif['url'] }}" class="topbar-dropdown-item {{ $notif['unread'] ? 'is-unread' : '' }}">
-                                        <span class="topbar-dropdown-icon {{ $notif['tone'] }}"><i class="{{ $notif['icon'] }}"></i></span>
-                                        <span class="topbar-dropdown-body">
-                                            <span class="topbar-dropdown-text">{{ $notif['text'] }}</span>
-                                            <span class="topbar-dropdown-time">{{ $notif['time'] }}</span>
-                                        </span>
-                                    </a>
-                                @empty
+                        <div class="topbar-dropdown topbar-notif-dropdown" id="notifDropdown" role="menu" aria-label="Daftar notifikasi">
+                            <div class="topbar-dropdown-head topbar-notif-head">
+                                <span><i class="fas fa-bell" aria-hidden="true"></i> Notifikasi</span>
+                                <button type="button" class="topbar-notif-markall" id="notifReadAll" {{ $notifUnread === 0 ? 'hidden' : '' }}>
+                                    Tandai semua dibaca
+                                </button>
+                            </div>
+                            <div id="notifList" class="topbar-notif-list">
+                                @if ($notifNewTamu > 0 || $notifDraftCount > 0)
+                                    <div class="topbar-notif-summary">
+                                        @if ($notifNewTamu > 0)
+                                            <span><i class="fas fa-id-card" aria-hidden="true"></i> {{ $notifNewTamu }} tamu baru mendaftar</span>
+                                        @endif
+                                        @if ($notifDraftCount > 0)
+                                            <span><i class="fas fa-clock" aria-hidden="true"></i> {{ $notifDraftCount }} konten masih draft</span>
+                                        @endif
+                                    </div>
+                                @endif
+                                @if ($notifShowDetails)
+                                    @forelse ($notifItems as $notif)
+                                        <a href="{{ $notif['url'] }}"
+                                           class="topbar-dropdown-item topbar-notif-item {{ $notif['unread'] ? 'is-unread' : '' }}"
+                                           data-notif-key="{{ $notif['key'] ?? '' }}"
+                                           data-notif-url="{{ $notif['url'] }}">
+                                            <span class="topbar-dropdown-icon {{ $notif['tone'] }}"><i class="{{ $notif['icon'] }}" aria-hidden="true"></i></span>
+                                            <span class="topbar-dropdown-body">
+                                                <span class="topbar-dropdown-text">{{ $notif['text'] }}</span>
+                                                @if (! empty($notif['detail']))
+                                                    <span class="topbar-dropdown-detail">{{ $notif['detail'] }}</span>
+                                                @endif
+                                                <span class="topbar-dropdown-time"><i class="far fa-clock" aria-hidden="true"></i> {{ $notif['time'] }}</span>
+                                            </span>
+                                        </a>
+                                    @empty
+                                        <div class="topbar-dropdown-empty">
+                                            <i class="fas fa-check-circle"></i>
+                                            <div>Tidak ada notifikasi</div>
+                                        </div>
+                                    @endforelse
+                                @elseif (! empty($notifItems))
+                                    <div class="topbar-dropdown-empty topbar-notif-loading">
+                                        <i class="fas fa-spinner fa-spin"></i>
+                                        <div>Memuat notifikasi...</div>
+                                    </div>
+                                @else
                                     <div class="topbar-dropdown-empty">
                                         <i class="fas fa-check-circle"></i>
                                         <div>Tidak ada notifikasi</div>
                                     </div>
-                                @endforelse
+                                @endif
                             </div>
+                            <a href="{{ route('admin.activity-logs.index') }}" class="topbar-dropdown-footer topbar-notif-footer">
+                                <i class="fas fa-list-check" aria-hidden="true"></i>
+                                Lihat semua aktivitas
+                            </a>
                         </div>
                     </div>
 
@@ -680,34 +728,34 @@
         </div>
 
         {{-- ============================================================
-             LONCENG NOTIFIKASI — polling tamu baru (badge angka saja)
+             LONCENG NOTIFIKASI — seluruh halaman admin
              ----------------------------------------------------------
-             - Poll tiap 60 detik HANYA saat berada di Dashboard admin.
-               Halaman manajemen data (Data Karyawan, Tamu, dst.) tidak
-               mengirim request poll berulang — timer dihentikan setiap
-               kali navigasi SPA pindah ke luar Dashboard.
-             - Badge angka di lonceng = jumlah tamu belum dilihat
-               (1, 2, 3, ... — tanpa pop-up/toast).
-             - Membuka dropdown → daftar notifikasi TETAP tampil
-               (biar kelihatan notifikasinya apa).
-             - Menutup dropdown → baru tandai sudah dibaca (angka hilang).
+             - Poll tiap 60 detik selama tab aktif; badge = jumlah
+               notifikasi belum dibaca (tamu baru, draft, aktivitas).
+             - Membuka dropdown menyegarkan daftar dari server tanpa
+               menandai semuanya dibaca.
+             - Klik satu item → otomatis mark as read item itu saja lalu
+               membuka tautannya. Tombol "Tandai semua dibaca" menandai
+               seluruh notifikasi akun ini.
+             - Tutup otomatis saat klik di luar / Escape, dan saling
+               eksklusif dengan dropdown profil (ditangani blok TOPBAR
+               INTERACTIONS di bawah).
              ============================================================ --}}
         <script>
             (function () {
                 'use strict';
 
-                var POLL_URL  = '{{ route('admin.notifications.poll') }}';
-                var SEEN_URL  = '{{ route('admin.notifications.seen') }}';
-                var CSRF      = document.querySelector('meta[name="csrf-token"]')?.content || '';
-                var INTERVAL  = 60000; // 60 detik
-                // Path Dashboard — satu-satunya halaman yang boleh polling.
-                var DASHBOARD_PATH = '{{ route('admin.dashboard', [], false) }}';
-                var lastKnownTamuId = {{ (int) ($topbarNotifs['latest_tamu_id'] ?? 0) }};
-                var seenTamuId      = {{ (int) ($topbarNotifs['seen_tamu_id'] ?? 0) }};
-                var timer = null;
+                var POLL_URL     = '{{ route('admin.notifications.poll') }}';
+                var READ_URL     = '{{ route('admin.notifications.read') }}';
+                var READ_ALL_URL = '{{ route('admin.notifications.read-all') }}';
+                var INTERVAL     = 60000;
+                var timer        = null;
+                var busy         = false;
 
-                function badgeEl()  { return document.getElementById('notifBadge'); }
-                function listEl()   { return document.getElementById('notifList'); }
+                function badgeEl()   { return document.getElementById('notifBadge'); }
+                function listEl()    { return document.getElementById('notifList'); }
+                function btnEl()     { return document.getElementById('notifBtn'); }
+                function readAllEl() { return document.getElementById('notifReadAll'); }
 
                 function escapeHtml(str) {
                     return String(str).replace(/[&<>"']/g, function (c) {
@@ -716,111 +764,226 @@
                 }
 
                 function applyUnread(count) {
+                    count = Math.max(0, parseInt(count, 10) || 0);
                     var badge = badgeEl();
                     if (badge) {
-                        badge.hidden = !(count > 0);
+                        badge.hidden = count === 0;
                         badge.textContent = count > 99 ? '99+' : String(count);
                     }
-                    var btn = document.getElementById('notifBtn');
+                    var btn = btnEl();
                     if (btn) btn.classList.toggle('has-unread', count > 0);
+                    var readAll = readAllEl();
+                    if (readAll) readAll.hidden = count === 0;
                 }
 
-                function renderItems(items) {
+                function renderItems(data) {
                     var list = listEl();
                     if (!list) return;
 
+                    var items = (data.items || []).slice(0, 4);
+                    var newTamu = parseInt(data.new_tamu_count, 10) || 0;
+                    var draft = parseInt(data.draft_count, 10) || 0;
+                    var html = '';
+
+                    if (newTamu > 0 || draft > 0) {
+                        html += '<div class="topbar-notif-summary">';
+                        if (newTamu > 0) {
+                            html += '<span><i class="fas fa-id-card" aria-hidden="true"></i> ' + newTamu + ' tamu baru mendaftar</span>';
+                        }
+                        if (draft > 0) {
+                            html += '<span><i class="fas fa-clock" aria-hidden="true"></i> ' + draft + ' konten masih draft</span>';
+                        }
+                        html += '</div>';
+                    }
+
                     if (!items.length) {
-                        list.innerHTML = '<div class="topbar-dropdown-empty">' +
-                            '<i class="fas fa-check-circle"></i><div>Tidak ada notifikasi</div></div>';
+                        if (html === '') {
+                            list.innerHTML = '<div class="topbar-dropdown-empty">' +
+                                '<i class="fas fa-check-circle"></i><div>Tidak ada notifikasi</div></div>';
+                        } else {
+                            list.innerHTML = html;
+                        }
                         return;
                     }
 
-                    list.innerHTML = items.map(function (n) {
-                        return '<a href="' + n.url + '" class="topbar-dropdown-item ' + (n.unread ? 'is-unread' : '') + '">' +
-                            '<span class="topbar-dropdown-icon ' + escapeHtml(n.tone) + '"><i class="' + escapeHtml(n.icon) + '"></i></span>' +
+                    html += items.map(function (n) {
+                        return '<a href="' + escapeHtml(n.url) + '" class="topbar-dropdown-item topbar-notif-item ' +
+                                (n.unread ? 'is-unread' : '') + '" data-notif-key="' + escapeHtml(n.key || '') + '" data-notif-url="' + escapeHtml(n.url) + '">' +
+                            '<span class="topbar-dropdown-icon ' + escapeHtml(n.tone) + '"><i class="' + escapeHtml(n.icon) + '" aria-hidden="true"></i></span>' +
                             '<span class="topbar-dropdown-body">' +
                                 '<span class="topbar-dropdown-text">' + escapeHtml(n.text) + '</span>' +
-                                '<span class="topbar-dropdown-time">' + escapeHtml(n.time) + '</span>' +
+                                (n.detail ? '<span class="topbar-dropdown-detail">' + escapeHtml(n.detail) + '</span>' : '') +
+                                '<span class="topbar-dropdown-time"><i class="far fa-clock" aria-hidden="true"></i> ' + escapeHtml(n.time) + '</span>' +
                             '</span>' +
                         '</a>';
                     }).join('');
+
+                    list.innerHTML = html;
+                }
+
+                function csrfToken() {
+                    var meta = document.querySelector('meta[name="csrf-token"]');
+                    if (meta && meta.content) return meta.content;
+                    var input = document.querySelector('input[name="_token"]');
+                    return input ? input.value : '';
+                }
+
+                function postAction(url, payload, keepalive) {
+                    var token = csrfToken();
+                    var body = Object.assign({ _token: token }, payload || {});
+
+                    return fetch(url, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        cache: 'no-store',
+                        keepalive: !!keepalive,
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': token
+                        },
+                        body: JSON.stringify(body)
+                    }).then(function (res) {
+                        return res.text().then(function (text) {
+                            var data = {};
+                            try { data = text ? JSON.parse(text) : {}; } catch (e) { /* bukan JSON */ }
+                            if (!res.ok) {
+                                var err = new Error((data && data.message) || ('HTTP ' + res.status));
+                                err.status = res.status;
+                                throw err;
+                            }
+                            return data;
+                        });
+                    });
+                }
+
+                function showActionError(message, err) {
+                    console.error('[Notifikasi] ' + message, err || '');
+                    if (window.AdminSwal && typeof window.AdminSwal.error === 'function') {
+                        window.AdminSwal.error(message + (err && err.message ? ' (' + err.message + ')' : ''));
+                    }
                 }
 
                 function poll() {
-                    fetch(POLL_URL, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-                        .then(function (res) { return res.ok ? res.json() : null; })
-                        .then(function (data) {
-                            if (!data) return;
+                    if (busy) return Promise.resolve(null);
 
-                            applyUnread(data.unread_count || 0);
-                            renderItems(data.items || []);
-
-                            lastKnownTamuId = data.latest_tamu_id || 0;
-                            seenTamuId      = data.seen_tamu_id || 0;
-                        })
-                        .catch(function () { /* diam: poll berikutnya mencoba lagi */ });
-                }
-
-                function markSeen() {
-                    applyUnread(0);
-
-                    fetch(SEEN_URL, {
-                        method: 'POST',
+                    return fetch(POLL_URL, {
+                        credentials: 'same-origin',
+                        cache: 'no-store',
                         headers: {
                             'X-Requested-With': 'XMLHttpRequest',
-                            'X-CSRF-TOKEN': CSRF
+                            'Accept': 'application/json'
                         }
-                    }).catch(function () {});
+                    })
+                        .then(function (res) {
+                            if (!res.ok) throw new Error('HTTP ' + res.status);
+                            return res.json();
+                        })
+                        .then(function (data) {
+                            if (!data) return null;
+                            applyUnread(data.unread_count || 0);
+                            renderItems(data);
+                            return data;
+                        })
+                        .catch(function (err) {
+                            console.error('[Notifikasi] Gagal memuat notifikasi terbaru', err || '');
+                            return null;
+                        });
                 }
 
-                /* Buka dropdown → segarkan daftar notifikasi (jangan dihapus
-                   dulu — admin harus tetap bisa melihat isinya) */
+                function markItemRead(item) {
+                    if (!item) return;
+                    var key = item.getAttribute('data-notif-key') || '';
+                    var wasUnread = item.classList.contains('is-unread');
+
+                    item.classList.remove('is-unread');
+
+                    if (wasUnread) {
+                        var badge = badgeEl();
+                        var current = badge ? (parseInt(badge.textContent, 10) || 0) : 0;
+                        applyUnread(Math.max(0, current - 1));
+                    }
+
+                    if (!key) return;
+
+                    postAction(READ_URL, { key: key }, true)
+                        .then(function (data) {
+                            if (data && typeof data.unread_count === 'number') {
+                                applyUnread(data.unread_count);
+                            }
+                        })
+                        .catch(function (err) {
+                            if (wasUnread) item.classList.add('is-unread');
+                            showActionError('Gagal menandai notifikasi dibaca.', err);
+                            poll();
+                        });
+                }
+
+                function markAllRead() {
+                    if (busy) return;
+                    busy = true;
+
+                    var readAllBtn = readAllEl();
+                    if (readAllBtn) readAllBtn.disabled = true;
+
+                    // Optimistis sementara; bila request gagal akan dikembalikan
+                    // ke state terbaru dari database lewat poll().
+                    applyUnread(0);
+                    var list = listEl();
+                    if (list) {
+                        list.querySelectorAll('.topbar-notif-item.is-unread').forEach(function (el) {
+                            el.classList.remove('is-unread');
+                        });
+                    }
+
+                    postAction(READ_ALL_URL, {})
+                        .then(function (data) {
+                            busy = false;
+                            if (readAllBtn) readAllBtn.disabled = false;
+
+                            if (data && typeof data.unread_count === 'number') {
+                                applyUnread(data.unread_count);
+                            }
+                            if (data && Array.isArray(data.items)) {
+                                renderItems(data);
+                            } else {
+                                return poll();
+                            }
+                        })
+                        .catch(function (err) {
+                            busy = false;
+                            if (readAllBtn) readAllBtn.disabled = false;
+
+                            showActionError('Gagal menandai semua notifikasi dibaca.', err);
+                            // Sinkronkan ulang UI dengan status tersimpan di DB.
+                            poll();
+                        });
+                }
+
                 document.addEventListener('click', function (e) {
-                    var trigger = e.target.closest ? e.target.closest('#notifBtn') : null;
-                    if (!trigger) return;
+                    if (!e.target.closest) return;
 
-                    var dd = document.getElementById('notifDropdown');
-                    var willOpen = dd && !dd.classList.contains('open');
+                    var trigger = e.target.closest('#notifBtn');
+                    if (trigger) {
+                        var dd = document.getElementById('notifDropdown');
+                        var willOpen = dd && !dd.classList.contains('open');
+                        if (willOpen) setTimeout(poll, 0);
+                        return;
+                    }
 
-                    if (willOpen) {
-                        poll();
+                    var readAll = e.target.closest('#notifReadAll');
+                    if (readAll) {
+                        e.preventDefault();
+                        markAllRead();
+                        return;
+                    }
+
+                    var item = e.target.closest('.topbar-notif-item');
+                    if (item) {
+                        markItemRead(item);
                     }
                 });
-
-                /* Dropdown DITUTUP (klik di luar, Escape, dll.) → tandai
-                   tamu sudah dibaca. Selama terbuka, daftar tetap utuh. */
-                var notifDropdown = document.getElementById('notifDropdown');
-                if (notifDropdown) {
-                    var wasNotifOpen = false;
-                    new MutationObserver(function () {
-                        var isOpen = notifDropdown.classList.contains('open');
-                        if (isOpen) {
-                            wasNotifOpen = true;
-                        } else if (wasNotifOpen) {
-                            wasNotifOpen = false;
-                            markSeen();
-                        }
-                    }).observe(notifDropdown, { attributes: true, attributeFilter: ['class'] });
-                }
-
-                /* URL opsional: event `pt:after-swap` membawa URL TUJUAN,
-                   sedangkan history.pushState() baru dijalankan SETELAH
-                   event — tanpa parameter ini pengecekan masih membaca
-                   pathname halaman LAMA (timer tidak pernah berhenti). */
-                function isDashboard(url) {
-                    var pathname;
-
-                    try {
-                        pathname = new URL(url || window.location.href, window.location.origin).pathname;
-                    } catch (e) {
-                        pathname = window.location.pathname;
-                    }
-
-                    var path = pathname.replace(/\/+$/, '') || '/';
-                    var dashboard = DASHBOARD_PATH.replace(/\/+$/, '') || '/';
-
-                    return path === dashboard;
-                }
 
                 function stopPolling() {
                     if (timer) {
@@ -829,30 +992,18 @@
                     }
                 }
 
-                /* Timer hanya hidup di Dashboard. Di halaman manajemen
-                   data (mis. /admin/data-karyawan, /admin/tamu) tidak
-                   ada HTTP request poll sama sekali. */
-                function startPolling(event) {
+                function startPolling() {
                     stopPolling();
-
-                    var targetUrl = event && event.detail ? event.detail.url : null;
-
-                    if (document.hidden || !isDashboard(targetUrl)) return;
-
+                    if (document.hidden) return;
                     poll();
-                    timer = setInterval(function () { poll(); }, INTERVAL);
+                    timer = setInterval(poll, INTERVAL);
                 }
 
                 startPolling();
 
-                /* Navigasi SPA (router.js) menukar konten tanpa memuat
-                   ulang layout — timer lama tetap hidup bila tidak
-                   dihentikan di sini. Event ini menjadi titik
-                   "unmount" halaman sebelumnya. */
-                document.addEventListener('pt:after-swap', startPolling);
+                // Navigasi SPA hanya menukar konten; header tetap ada.
+                document.addEventListener('pt:after-swap', poll);
 
-                // Tab disembunyikan → hentikan; kembali terlihat → mulai
-                // lagi (hanya bila sedang di Dashboard).
                 document.addEventListener('visibilitychange', function () {
                     if (document.hidden) {
                         stopPolling();
@@ -861,11 +1012,7 @@
                     }
                 });
 
-                window.addEventListener('online', function () {
-                    if (isDashboard()) poll();
-                });
-
-                // Bersihkan timer saat halaman ditinggalkan/di-unmount.
+                window.addEventListener('online', poll);
                 window.addEventListener('pagehide', stopPolling);
             })();
         </script>

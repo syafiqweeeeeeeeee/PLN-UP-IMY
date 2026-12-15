@@ -129,6 +129,7 @@ class UserUnifiedOrgSectionTest extends TestCase
         $this->actingAs($this->admin())
             ->post(route('admin.users.store'), [
                 'name'           => 'Sari Unified',
+                'nid'            => 'NID-SARI-UNIFIED',
                 'email'          => 'sari.unified@example.com',
                 'password'       => 'password123',
                 'password_confirmation' => 'password123',
@@ -167,6 +168,7 @@ class UserUnifiedOrgSectionTest extends TestCase
         $this->actingAs($this->admin())
             ->post(route('admin.users.store'), [
                 'name'           => 'Manager Test',
+                'nid'            => 'NID-MANAGER-PEM',
                 'email'          => 'manager.pem@example.com',
                 'password'       => 'password123',
                 'password_confirmation' => 'password123',
@@ -254,6 +256,7 @@ class UserUnifiedOrgSectionTest extends TestCase
         $this->actingAs($this->superAdminActor())
             ->put(route('admin.users.update', $user), [
                 'name'           => $user->name,
+                'nid'            => $user->nid,
                 'email'          => $user->email,
                 'role_id'        => $karyawan->id,
                 'no_hp'          => '081234567890',
@@ -282,6 +285,7 @@ class UserUnifiedOrgSectionTest extends TestCase
         $this->actingAs($this->admin())
             ->post(route('admin.users.store'), [
                 'name'           => 'Scope Test',
+                'nid'            => 'NID-SCOPE-UNIFIED',
                 'email'          => 'scope.unified@example.com',
                 'password'       => 'password123',
                 'password_confirmation' => 'password123',
@@ -317,6 +321,7 @@ class UserUnifiedOrgSectionTest extends TestCase
         $this->actingAs($this->admin())
             ->post(route('admin.users.store'), [
                 'name'           => 'Senior Test',
+                'nid'            => 'NID-SENIOR-UNIFIED',
                 'email'          => 'senior.unified@example.com',
                 'password'       => 'password123',
                 'password_confirmation' => 'password123',
@@ -351,6 +356,7 @@ class UserUnifiedOrgSectionTest extends TestCase
         $this->actingAs($this->admin())
             ->post(route('admin.users.store'), [
                 'name'           => 'Perm Test',
+                'nid'            => 'NID-PERM-UNIFIED',
                 'email'          => 'perm.unified@example.com',
                 'password'       => 'password123',
                 'password_confirmation' => 'password123',

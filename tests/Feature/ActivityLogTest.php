@@ -73,7 +73,7 @@ class ActivityLogTest extends TestCase
         $user = User::factory()->create(['password' => bcrypt('password123')]);
 
         $this->post('/admin/login', [
-            'email'    => $user->email,
+            'nid'      => $user->nid,
             'password' => 'password123',
         ])->assertRedirect();
 
@@ -221,6 +221,7 @@ class ActivityLogTest extends TestCase
 
         $this->actingAs($admin)->post(route('admin.users.store'), [
             'name'     => 'Karyawan Baru',
+            'nid'      => 'NID-KARYAWAN-BARU',
             'email'    => 'karyawanbaru@example.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',

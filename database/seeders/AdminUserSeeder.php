@@ -44,6 +44,7 @@ class AdminUserSeeder extends Seeder
 
         $superAdmin = Role::where('name', User::SUPER_ADMIN_ROLE)->firstOrFail();
 
+        $nid      = (string) config('services.admin.nid', 'ADMIN');
         $email    = (string) config('services.admin.email', 'admin@example.com');
         $password = (string) config('services.admin.password', '');
 
@@ -62,8 +63,12 @@ class AdminUserSeeder extends Seeder
 
         if (! $admin->exists) {
             $admin->name    = 'Super Admin';
+            $admin->nid     = $nid;
             $admin->role    = $superAdmin->name;
             $admin->role_id = $superAdmin->id;
+        } elseif (trim((string) $admin->nid) === '') {
+            // Akun admin lama tanpa NID → isi dari ADMIN_NID agar bisa login.
+            $admin->nid = $nid;
         }
 
         $admin->save();
@@ -101,9 +106,9 @@ class AdminUserSeeder extends Seeder
         }
 
         $samples = [
-            ['name' => 'Admin Operasi',      'email' => 'admin.operasi@example.com',      'department' => 'operasi'],
-            ['name' => 'Admin Pemeliharaan', 'email' => 'admin.pemeliharaan@example.com', 'department' => 'pemeliharaan'],
-            ['name' => 'Admin SDM',          'email' => 'admin.sdm@example.com',          'department' => 'business_support'],
+            ['name' => 'Admin Operasi',      'nid' => 'ADM-OPS', 'email' => 'admin.operasi@example.com',      'department' => 'operasi'],
+            ['name' => 'Admin Pemeliharaan', 'nid' => 'ADM-PEM', 'email' => 'admin.pemeliharaan@example.com', 'department' => 'pemeliharaan'],
+            ['name' => 'Admin SDM',          'nid' => 'ADM-SDM', 'email' => 'admin.sdm@example.com',          'department' => 'business_support'],
         ];
 
         foreach ($samples as $sample) {
@@ -122,6 +127,7 @@ class AdminUserSeeder extends Seeder
 
                 $deptAdmin->password      = Hash::make($password);
                 $deptAdmin->name          = $sample['name'];
+                $deptAdmin->nid           = $sample['nid'];
                 $deptAdmin->role          = $role->name;
                 $deptAdmin->role_id       = $role->id;
                 $deptAdmin->department    = $sample['department'];

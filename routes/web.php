@@ -192,6 +192,16 @@ Route::middleware(['auth', 'karyawan.access'])->prefix('karyawan')->name('karyaw
     Route::get('/kunjungan-tamu/{tamu}/dokumen', [\App\Http\Controllers\TamuDocumentController::class, 'dokumenKaryawan'])
         ->name('kunjungan-tamu.dokumen');
 
+    // Notifikasi kunjungan tamu (lonceng header portal).
+    // Route statis "baca-semua" didaftarkan SEBELUM wildcard {notifikasi}
+    // agar tidak tertangkap sebagai id notifikasi.
+    Route::get('/notifikasi', [\App\Http\Controllers\Karyawan\NotifikasiController::class, 'index'])
+        ->name('notifikasi.index');
+    Route::post('/notifikasi/baca-semua', [\App\Http\Controllers\Karyawan\NotifikasiController::class, 'bacaSemua'])
+        ->name('notifikasi.baca-semua');
+    Route::post('/notifikasi/{notifikasi}/baca', [\App\Http\Controllers\Karyawan\NotifikasiController::class, 'baca'])
+        ->name('notifikasi.baca');
+
     // Profil — satu-satunya bagian yang bisa diubah karyawan
     Route::get('/profil', [\App\Http\Controllers\Karyawan\PortalController::class, 'profil'])->name('profil');
     Route::put('/profil', [\App\Http\Controllers\Karyawan\PortalController::class, 'updateProfil'])->name('profil.update');    // --- Berita ---
@@ -707,9 +717,11 @@ Route::middleware(['auth', 'admin.access'])->group(function () {
         Route::get('/search', \App\Http\Controllers\Admin\AdminSearchController::class)
             ->name('search');
 
-        // Lonceng notifikasi topbar: poll JSON (dot & badge live) + tandai
-        // tamu sudah dilihat saat dropdown dibuka.
+        // Lonceng notifikasi topbar: poll JSON, tandai satu item dibaca,
+        // tandai semua dibaca, + alias lama /seen.
         Route::get('/notifications/poll', [\App\Http\Controllers\Admin\NotificationController::class, 'poll'])->name('notifications.poll');
+        Route::post('/notifications/read', [\App\Http\Controllers\Admin\NotificationController::class, 'read'])->name('notifications.read');
+        Route::post('/notifications/read-all', [\App\Http\Controllers\Admin\NotificationController::class, 'readAll'])->name('notifications.read-all');
         Route::post('/notifications/seen', [\App\Http\Controllers\Admin\NotificationController::class, 'seen'])->name('notifications.seen');
 
     });

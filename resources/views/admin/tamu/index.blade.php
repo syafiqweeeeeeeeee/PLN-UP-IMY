@@ -1606,11 +1606,21 @@
         if (dokumenWrap) {
             dokumenWrap.hidden = !t.dokumen;
             if (t.dokumen) {
-                body.querySelector('[data-role="dokumen"]').innerHTML =
-                    '<a href="javascript:void(0)" data-dokumen-url="' + escAttr(t.dokumen)
-                    + '" data-dokumen-nama="' + escAttr(String(t.nama || '-'))
-                    + '" onclick="openDokumenModal(this.dataset.dokumenUrl, this.dataset.dokumenNama)" class="dtm-doc-btn" title="Buka / unduh dokumen (tab baru)">'
-                    + '<i class="fas fa-paperclip"></i> Buka / Unduh Dokumen</a>';
+                var dokumenEl = body.querySelector('[data-role="dokumen"]');
+                dokumenEl.innerHTML = '';
+                var docLink = document.createElement('a');
+                docLink.href = 'javascript:void(0)';
+                docLink.className = 'dtm-doc-btn';
+                docLink.title = 'Buka / unduh dokumen (tab baru)';
+                var docIcon = document.createElement('i');
+                docIcon.className = 'fas fa-paperclip';
+                docLink.appendChild(docIcon);
+                docLink.appendChild(document.createTextNode(' Buka / Unduh Dokumen'));
+                docLink.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    openDokumenModal(t.dokumen, t.nama || '-');
+                });
+                dokumenEl.appendChild(docLink);
             }
         }
 

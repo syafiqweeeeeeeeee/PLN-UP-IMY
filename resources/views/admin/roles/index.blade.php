@@ -158,7 +158,6 @@
                     <th style="text-align: center;">User</th>
                     <th style="text-align: center;">HAK AKSES</th>
                     <th style="text-align: center;">Status</th>
-                    <th class="col-hide-mobile">Dibuat</th>
                     <th class="th-actions">Aksi</th>
                 </tr>
             </thead>
@@ -187,9 +186,6 @@
                             {{ $role->status ? 'Aktif' : 'Nonaktif' }}
                         </span>
                     </td>
-                    <td class="col-hide-mobile" style="color:var(--ink-muted); font-size:0.85rem;">
-                        {{ $role->created_at->format('Y-m-d') }}
-                    </td>
                     <td class="td-actions">
                         <div class="d-flex gap-1 justify-content-end flex-wrap">
                             @can('roles.edit')
@@ -197,18 +193,19 @@
                                 <i class="fas fa-pen"></i>
                             </a>
                             @if ($role->status)
-                                <button class="news-action-btn publish" onclick="toggleRoleStatus({{ $role->id }}, '{{ $role->name }}', false)" title="Nonaktifkan">
+                                <button class="news-action-btn publish" data-role-name="{{ $role->name }}" onclick="toggleRoleStatus({{ $role->id }}, this.dataset.roleName, false)" title="Nonaktifkan">
                                     <i class="fas fa-ban"></i>
                                 </button>
                             @else
-                                <button class="news-action-btn publish" onclick="toggleRoleStatus({{ $role->id }}, '{{ $role->name }}', true)" title="Aktifkan">
+                                <button class="news-action-btn publish" data-role-name="{{ $role->name }}" onclick="toggleRoleStatus({{ $role->id }}, this.dataset.roleName, true)" title="Aktifkan">
                                     <i class="fas fa-check-circle"></i>
                                 </button>
                             @endif
                             @endcan
                             @can('roles.delete')
                             <button class="news-action-btn delete" title="Hapus"
-                                    onclick="openRoleDeleteModal({{ $role->id }}, '{{ addslashes($role->name) }}')">
+                                    data-role-name="{{ $role->name }}"
+                                    onclick="openRoleDeleteModal({{ $role->id }}, this.dataset.roleName)">
                                 <i class="fas fa-trash"></i>
                             </button>
                             @endcan
@@ -217,7 +214,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="7" style="padding:3rem; text-align:center;">
+                    <td colspan="6" style="padding:3rem; text-align:center;">
                         <div style="color:#9ca3af;">
                             <i class="fas fa-user-tag" style="font-size:2.5rem; margin-bottom:1rem; display:block;"></i>
                             <strong style="font-size:1rem;">Belum ada role</strong>

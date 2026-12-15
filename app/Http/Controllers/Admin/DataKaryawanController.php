@@ -443,12 +443,21 @@ class DataKaryawanController extends Controller
         // middleware permission:users.create (defense in depth).
         Gate::authorize('users.create');
 
-        $email = trim((string) $karyawan->email);
+        // Login memakai NID: NID karyawan wajib terisi dan unik.
+        $nid = trim((string) $karyawan->nid);
 
-        if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+        if ($nid === '') {
             return back()->withErrors([
-                'akun' => "Akun tidak dapat didaftarkan: email karyawan \"{$karyawan->nama}\" kosong atau formatnya tidak valid. Perbaiki email lewat tombol Edit terlebih dahulu.",
+                'akun' => "Akun tidak dapat didaftarkan: NID karyawan \"{$karyawan->nama}\" kosong. Perbaiki NID lewat tombol Edit terlebih dahulu.",
             ]);
+        }
+
+        // Email hanya data kontak — boleh kosong/tidak valid. Bila sudah
+        // dipakai akun lain, akun tetap dibuat dengan email kosong.
+        $email = trim((string) $karyawan->email);
+        if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false
+            || User::query()->where('email', $email)->exists()) {
+            $email = null;
         }
 
         $role = Role::query()
@@ -470,7 +479,7 @@ class DataKaryawanController extends Controller
             // Seluruh penulisan (akun, role pivot, profil kepegawaian)
             // dalam SATU transaksi: gagal di tengah jalan = tidak ada akun
             // atau relasi setengah jadi.
-            $user = DB::transaction(function () use ($karyawan, $email, $role, $plainPassword): User {
+            $user = DB::transaction(function () use ($karyawan, $nid, $email, $role, $plainPassword): User {
                 // Kunci baris master agar dua klik beruntun tidak membuat
                 // dua akun untuk karyawan yang sama.
                 $karyawan = Karyawan::query()->lockForUpdate()->findOrFail($karyawan->id);
@@ -486,14 +495,15 @@ class DataKaryawanController extends Controller
                     ]);
                 }
 
-                if (User::query()->where('email', $email)->exists()) {
+                if (User::query()->where('nid', $nid)->exists()) {
                     throw ValidationException::withMessages([
-                        'akun' => "Email \"{$email}\" sudah digunakan akun pengguna lain. Perbarui email karyawan terlebih dahulu.",
+                        'akun' => "NID \"{$nid}\" sudah digunakan akun pengguna lain.",
                     ]);
                 }
 
                 $data = [
                     'name' => $karyawan->nama,
+                    'nid' => $nid,
                     'email' => $email,
                     'no_hp' => $karyawan->hp,
                     // Hash::make → kata sandi asli tidak pernah tersimpan.
@@ -544,7 +554,7 @@ class DataKaryawanController extends Controller
             ->with('success', "Akun pengguna untuk \"{$user->name}\" berhasil dibuat dengan role Karyawan.")
             ->with('new_account_credentials', [
                 'name' => $user->name,
-                'email' => $user->email,
+                'nid' => $user->nid,
                 'password' => $plainPassword,
             ]);
     }
@@ -555,7 +565,7 @@ class DataKaryawanController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function employeeProfileData(Karyawan $karyawan, string $email): array
+    private function employeeProfileData(Karyawan $karyawan, ?string $email): array
     {
         return [
             'karyawan_id' => $karyawan->id,

@@ -39,7 +39,7 @@ class LoginAfterDeployTest extends TestCase
         $this->seed();
 
         $this->post('/admin/login', [
-            'email'    => (string) config('services.admin.email'),
+            'nid'      => (string) config('services.admin.nid'),
             'password' => (string) config('services.admin.password'),
         ])->assertRedirect(route('admin.dashboard'));
 
@@ -56,7 +56,7 @@ class LoginAfterDeployTest extends TestCase
         $this->storeRawPassword($user, password_hash('RahasiaLama123', PASSWORD_BCRYPT));
 
         $this->post('/admin/login', [
-            'email'    => 'bcrypt@example.test',
+            'nid'      => $user->nid,
             'password' => 'RahasiaLama123',
         ])->assertRedirect(route('admin.dashboard'));
 
@@ -73,7 +73,7 @@ class LoginAfterDeployTest extends TestCase
         $this->storeRawPassword($user, password_hash('RahasiaLama123', PASSWORD_ARGON2ID));
 
         $this->post('/admin/login', [
-            'email'    => 'argon@example.test',
+            'nid'      => $user->nid,
             'password' => 'RahasiaLama123',
         ])->assertRedirect(route('admin.dashboard'));
 
@@ -86,10 +86,10 @@ class LoginAfterDeployTest extends TestCase
         $this->storeRawPassword($user, password_hash('RahasiaLama123', PASSWORD_BCRYPT));
 
         $this->from('/admin/login')->post('/admin/login', [
-            'email'    => 'salah@example.test',
+            'nid'      => $user->nid,
             'password' => 'password-keliru',
         ])->assertRedirect('/admin/login')
-            ->assertSessionHasErrors('email');
+            ->assertSessionHasErrors('password');
 
         $this->assertGuest();
     }

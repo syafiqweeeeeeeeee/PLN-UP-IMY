@@ -333,6 +333,10 @@
            memakan ruang tombol navbar lain. Identitas lengkap tetap
            tersedia di dropdown profil. */
         .kry-topbar-user {
+            /* Konteks posisi dropdown notifikasi: menempel ke tepi kanan
+               cluster header (sejajar avatar) agar tidak terpotong di
+               layar kecil. */
+            position: relative;
             display: flex;
             align-items: center;
             justify-content: flex-end;
@@ -372,6 +376,223 @@
         .kry-user-btn[aria-expanded="true"] {
             background: rgba(255,255,255,0.24);
             border-color: rgba(255,255,255,0.35);
+        }
+
+        /* ---- LONCENG NOTIFIKASI KUNJUNGAN TAMU ---- */
+        .kry-notif-wrap {
+            flex-shrink: 0;
+        }
+
+        /* Anchor menu ke .kry-topbar-user (bukan ke tombol lonceng) supaya
+           panel rata kanan dan tetap utuh di viewport sempit. */
+        .kry-dropdown-wrap.kry-notif-wrap {
+            position: static;
+        }
+
+        .kry-notif-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            border-radius: 50%;
+            border: 1px solid var(--theme-btn-border);
+            background: var(--theme-btn-bg);
+            color: #fff;
+            font-size: 0.9rem;
+            line-height: 1;
+            cursor: pointer;
+            transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .kry-notif-btn:hover {
+            background: rgba(255,255,255,0.24);
+            border-color: rgba(255,255,255,0.45);
+            transform: translateY(-1px);
+        }
+
+        .kry-notif-btn:focus-visible {
+            outline: 2px solid #FFE600;
+            outline-offset: 2px;
+        }
+
+        .kry-notif-btn[aria-expanded="true"] {
+            background: rgba(255,255,255,0.24);
+            border-color: rgba(255,255,255,0.45);
+        }
+
+        .kry-notif-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            min-width: 17px;
+            height: 17px;
+            padding: 0 4px;
+            border-radius: 999px;
+            background: #ed1c24;
+            color: #fff;
+            font-size: 0.62rem;
+            font-weight: 700;
+            line-height: 17px;
+            text-align: center;
+            box-shadow: 0 0 0 2px var(--kry-topbar-bg, #0056a3);
+        }
+
+        .kry-notif-menu {
+            left: auto;
+            right: 0;
+            width: 340px;
+            max-width: calc(100vw - 1.5rem);
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .kry-notif-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding: 0.7rem 0.9rem;
+            background: var(--kry-primary, #0056a3);
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .kry-notif-head > span {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .kry-notif-readall {
+            border: 0;
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            background: rgba(255,255,255,0.16);
+            color: #fff;
+            font-size: 0.7rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .kry-notif-readall:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .kry-notif-list {
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .kry-notif-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.6rem;
+            padding: 0.65rem 0.9rem;
+            text-decoration: none;
+            color: var(--ink-body, #334155);
+            border-bottom: 1px solid var(--line-soft, #eef2f7);
+            transition: background 0.15s ease;
+        }
+
+        .kry-notif-item:last-child {
+            border-bottom: 0;
+        }
+
+        .kry-notif-item:hover {
+            background: var(--panel-hover, #eef7fb);
+        }
+
+        .kry-notif-item.is-unread {
+            background: rgba(0, 143, 168, 0.08);
+        }
+
+        .kry-notif-item.is-unread:hover {
+            background: var(--panel-hover, #eef7fb);
+        }
+
+        .kry-notif-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            min-width: 32px;
+            border-radius: 50%;
+            background: rgba(0, 143, 168, 0.14);
+            color: var(--kry-teal, #008fa8);
+            font-size: 0.8rem;
+        }
+
+        .kry-notif-body {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .kry-notif-name {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--ink-heading, #0f172a);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .kry-notif-meta {
+            font-size: 0.72rem;
+            color: var(--ink-muted, #64748b);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .kry-notif-time {
+            font-size: 0.68rem;
+            color: var(--ink-faint, #8494a8);
+        }
+
+        .kry-notif-time i {
+            margin-right: 0.2rem;
+        }
+
+        .kry-notif-empty {
+            padding: 1.5rem 1rem;
+            text-align: center;
+            color: var(--ink-muted, #64748b);
+            font-size: 0.8rem;
+        }
+
+        .kry-notif-empty i {
+            display: block;
+            margin-bottom: 0.4rem;
+            font-size: 1.3rem;
+            color: #22c55e;
+        }
+
+        .kry-notif-foot {
+            border-top: 1px solid var(--line-soft, #eef2f7);
+        }
+
+        .kry-notif-foot a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.6rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--kry-primary, #0056a3);
+            text-decoration: none;
+        }
+
+        .kry-notif-foot a:hover {
+            background: var(--panel-hover, #eef7fb);
         }
 
         .kry-avatar {
@@ -496,6 +717,45 @@
             background: rgba(239, 68, 68, 0.16);
         }
 
+        /* Notifikasi kunjungan tamu — kontras di mode gelap */
+        html.theme-dark .kry-notif-badge {
+            box-shadow: 0 0 0 2px #1a3a5c;
+        }
+
+        html.theme-dark .kry-notif-item {
+            color: var(--ink-body);
+            border-bottom-color: var(--line-soft);
+        }
+
+        html.theme-dark .kry-notif-item.is-unread {
+            background: rgba(111, 203, 224, 0.10);
+        }
+
+        html.theme-dark .kry-notif-name {
+            color: var(--ink-heading);
+        }
+
+        html.theme-dark .kry-notif-meta {
+            color: var(--ink-muted);
+        }
+
+        html.theme-dark .kry-notif-time {
+            color: var(--ink-faint);
+        }
+
+        html.theme-dark .kry-notif-icon {
+            background: rgba(111, 203, 224, 0.16);
+            color: var(--accent);
+        }
+
+        html.theme-dark .kry-notif-foot {
+            border-top-color: var(--line-soft);
+        }
+
+        html.theme-dark .kry-notif-foot a {
+            color: var(--accent);
+        }
+
         /* ============================================
            RESPONSIF TOPBAR — desktop → tablet → HP
            Semua elemen memakai Flexbox dengan min-width: 0
@@ -531,12 +791,14 @@
             .kry-nav-link,
             .kry-nav-btn { padding: 0.35rem 0.5rem; font-size: 0.8rem; }
             .kry-profile-menu { max-width: calc(100vw - 1.25rem); }
+            .kry-notif-menu { max-width: calc(100vw - 1.25rem); }
         }
 
         @media (max-width: 575.98px) {
             .kry-brand-text { display: none; }
             .kry-user-btn { width: 34px; height: 34px; }
             .kry-user-btn .kry-avatar { width: 28px; height: 28px; min-width: 28px; font-size: 0.75rem; }
+            .kry-notif-btn { width: 32px; height: 32px; }
             .kry-nav-link i,
             .kry-nav-btn i:first-child { display: none; }
         }
@@ -651,6 +913,59 @@
             </nav>
 
             <div class="kry-topbar-user">
+                {{-- LONCENG NOTIFIKASI KUNJUNGAN TAMU — badge jumlah belum
+                     dibaca; dropdown berisi tamu terbaru + aksi baca. --}}
+                @php
+                    $notifData   = $karyawanNotifs ?? ['items' => [], 'unread_count' => 0];
+                    $notifUnread = (int) ($notifData['unread_count'] ?? 0);
+                @endphp
+                <div class="kry-dropdown-wrap kry-notif-wrap">
+                    <button type="button" class="kry-notif-btn" id="kryNotifBtn"
+                            aria-haspopup="true" aria-expanded="false"
+                            aria-controls="kryNotifDropdown"
+                            title="Notifikasi kunjungan tamu"
+                            aria-label="Notifikasi kunjungan tamu{{ $notifUnread > 0 ? ' — ' . $notifUnread . ' belum dibaca' : '' }}">
+                        <i class="fas fa-bell" aria-hidden="true"></i>
+                        <span class="kry-notif-badge" id="kryNotifBadge"
+                              @if ($notifUnread === 0) hidden @endif>{{ $notifUnread > 99 ? '99+' : $notifUnread }}</span>
+                    </button>
+
+                    <div class="kry-dropdown kry-notif-menu" id="kryNotifDropdown"
+                         role="menu" aria-labelledby="kryNotifBtn">
+                        <div class="kry-notif-head">
+                            <span><i class="fas fa-bell" aria-hidden="true"></i> Notifikasi Kunjungan</span>
+                            <button type="button" class="kry-notif-readall" id="kryNotifReadAll"
+                                    @if ($notifUnread === 0) hidden @endif>
+                                Baca semua
+                            </button>
+                        </div>
+                        <div class="kry-notif-list" id="kryNotifList">
+                            @forelse ($notifData['items'] as $notif)
+                                <a href="{{ $notif['url'] }}"
+                                   class="kry-notif-item {{ $notif['unread'] ? 'is-unread' : '' }}"
+                                   role="menuitem" data-notif-id="{{ $notif['id'] }}">
+                                    <span class="kry-notif-icon" aria-hidden="true"><i class="fas fa-user-clock"></i></span>
+                                    <span class="kry-notif-body">
+                                        <span class="kry-notif-name">{{ $notif['nama'] }}</span>
+                                        <span class="kry-notif-meta">{{ $notif['instansi'] }}@if ($notif['keperluan'] !== '') · {{ \Illuminate\Support\Str::limit($notif['keperluan'], 60) }}@endif</span>
+                                        <span class="kry-notif-time"><i class="far fa-clock" aria-hidden="true"></i>{{ $notif['waktu'] }}</span>
+                                    </span>
+                                </a>
+                            @empty
+                                <div class="kry-notif-empty">
+                                    <i class="fas fa-circle-check" aria-hidden="true"></i>
+                                    <div>Belum ada notifikasi kunjungan tamu.</div>
+                                </div>
+                            @endforelse
+                        </div>
+                        <div class="kry-notif-foot">
+                            <a href="{{ route('karyawan.kunjungan-tamu') }}">
+                                Lihat semua kunjungan <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
                 {{-- Tema terang/gelap — preferensi tersimpan per pengguna. --}}
                 <button type="button" class="kry-theme-btn" data-theme-toggle
                         aria-pressed="false" title="Mode terang aktif — klik untuk mode gelap"
@@ -736,6 +1051,15 @@
             var userDD  = document.getElementById('kryUserDropdown');
             var adminBtn = document.getElementById('adminAccessBtn');
             var adminDD  = document.getElementById('adminAccessDropdown');
+            var notifBtn = document.getElementById('kryNotifBtn');
+            var notifDD  = document.getElementById('kryNotifDropdown');
+
+            function closeNotifDD() {
+                if (notifDD) {
+                    notifDD.classList.remove('open');
+                    if (notifBtn) notifBtn.setAttribute('aria-expanded', 'false');
+                }
+            }
 
             function closeUserDD() {
                 if (userDD) {
@@ -754,6 +1078,7 @@
             function closeAllDD() {
                 closeUserDD();
                 closeAdminDD();
+                closeNotifDD();
             }
 
             // Toggle user menu
@@ -763,7 +1088,11 @@
                     var willOpen = !userDD.classList.contains('open');
                     userDD.classList.toggle('open', willOpen);
                     userBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-                    if (willOpen) closeAdminDD();
+                    // Mutually exclusive: hanya satu dropdown terbuka.
+                    if (willOpen) {
+                        closeAdminDD();
+                        closeNotifDD();
+                    }
                 });
             }
 
@@ -781,7 +1110,11 @@
                     var willOpen = !adminDD.classList.contains('open');
                     adminDD.classList.toggle('open', willOpen);
                     adminBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-                    if (willOpen) closeUserDD();
+                    // Mutually exclusive: hanya satu dropdown terbuka.
+                    if (willOpen) {
+                        closeUserDD();
+                        closeNotifDD();
+                    }
                 });
             }
 
@@ -800,6 +1133,189 @@
             window.addEventListener('resize', function () {
                 closeAllDD();
             });
+        })();
+    </script>
+
+    {{-- ============================================================
+         LONCENG NOTIFIKASI KUNJUNGAN TAMU
+         ------------------------------------------------------------
+         - Badge = jumlah notifikasi belum dibaca.
+         - Membuka dropdown menyegarkan daftar dari server (JSON).
+         - "Baca semua" menandai seluruh notifikasi akun ini.
+         - Klik satu item menandai item itu dibaca lalu membuka
+           halaman Kunjungan Tamu (tautan tetap berjalan tanpa JS).
+         ============================================================ --}}
+    <script>
+        (function () {
+            'use strict';
+
+            var btn    = document.getElementById('kryNotifBtn');
+            var dd     = document.getElementById('kryNotifDropdown');
+            var badge  = document.getElementById('kryNotifBadge');
+            var list   = document.getElementById('kryNotifList');
+            var readAll = document.getElementById('kryNotifReadAll');
+
+            if (!btn || !dd) return;
+
+            var POLL_URL     = '{{ route('karyawan.notifikasi.index') }}';
+            var READ_ALL_URL = '{{ route('karyawan.notifikasi.baca-semua') }}';
+            var READ_URL_TPL = '{{ route('karyawan.notifikasi.baca', ['notifikasi' => '__ID__']) }}';
+            var CSRF = document.querySelector('meta[name="csrf-token"]')?.content || '';
+
+            function escapeHtml(str) {
+                return String(str).replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
+
+            function applyUnread(count) {
+                count = Math.max(0, parseInt(count, 10) || 0);
+
+                if (badge) {
+                    badge.hidden = count === 0;
+                    badge.textContent = count > 99 ? '99+' : String(count);
+                }
+
+                if (readAll) readAll.hidden = count === 0;
+            }
+
+            function renderItems(items) {
+                if (!list) return;
+
+                items = (items || []).slice(0, 4);
+
+                if (!items.length) {
+                    list.innerHTML = '<div class="kry-notif-empty">' +
+                        '<i class="fas fa-circle-check" aria-hidden="true"></i>' +
+                        '<div>Belum ada notifikasi kunjungan tamu.</div></div>';
+                    return;
+                }
+
+                list.innerHTML = items.map(function (n) {
+                    var meta = escapeHtml(n.instansi || '');
+                    if (n.keperluan) {
+                        meta += ' · ' + escapeHtml(String(n.keperluan).slice(0, 60));
+                    }
+
+                    return '<a href="' + escapeHtml(n.url) + '" class="kry-notif-item ' +
+                            (n.unread ? 'is-unread' : '') + '" role="menuitem" data-notif-id="' + escapeHtml(n.id) + '">' +
+                        '<span class="kry-notif-icon" aria-hidden="true"><i class="fas fa-user-clock"></i></span>' +
+                        '<span class="kry-notif-body">' +
+                            '<span class="kry-notif-name">' + escapeHtml(n.nama) + '</span>' +
+                            '<span class="kry-notif-meta">' + meta + '</span>' +
+                            '<span class="kry-notif-time"><i class="far fa-clock" aria-hidden="true"></i>' +
+                                escapeHtml(n.waktu) + '</span>' +
+                        '</span>' +
+                    '</a>';
+                }).join('');
+            }
+
+            function refresh() {
+                fetch(POLL_URL, {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    }
+                })
+                    .then(function (res) { return res.ok ? res.json() : null; })
+                    .then(function (data) {
+                        if (!data) return;
+                        applyUnread(data.unread_count || 0);
+                        renderItems(data.items || []);
+                    })
+                    .catch(function () { /* diam: daftar server-side tetap tampil */ });
+            }
+
+            function close() {
+                dd.classList.remove('open');
+                btn.setAttribute('aria-expanded', 'false');
+            }
+
+            // Tutup dropdown navbar lain (profil pengguna / akses admin)
+            // saat lonceng notifikasi dibuka — hanya satu yang terbuka.
+            function closeOtherDropdowns() {
+                ['kryUserDropdown', 'adminAccessDropdown'].forEach(function (id) {
+                    var panel = document.getElementById(id);
+                    if (!panel) return;
+                    panel.classList.remove('open');
+
+                    var trigger = id === 'kryUserDropdown'
+                        ? document.getElementById('kryUserMenuBtn')
+                        : document.getElementById('adminAccessBtn');
+                    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+                });
+            }
+
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+
+                var willOpen = !dd.classList.contains('open');
+                dd.classList.toggle('open', willOpen);
+                btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+
+                if (willOpen) {
+                    closeOtherDropdowns();
+                    refresh();
+                }
+            });
+
+            if (readAll) {
+                readAll.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    applyUnread(0);
+                    if (list) {
+                        list.querySelectorAll('.kry-notif-item').forEach(function (item) {
+                            item.classList.remove('is-unread');
+                        });
+                    }
+
+                    fetch(READ_ALL_URL, {
+                        method: 'POST',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': CSRF
+                        }
+                    }).catch(function () {});
+                });
+            }
+
+            // Klik satu notifikasi: tandai dibaca, lalu ikuti tautan
+            // menuju halaman Kunjungan Tamu.
+            if (list) {
+                list.addEventListener('click', function (e) {
+                    var item = e.target.closest ? e.target.closest('.kry-notif-item') : null;
+                    if (!item) return;
+
+                    var id = item.getAttribute('data-notif-id');
+                    if (!id) return;
+
+                    item.classList.remove('is-unread');
+                    applyUnread((parseInt(badge ? badge.textContent : '0', 10) || 0) - 1);
+
+                    fetch(READ_URL_TPL.replace('__ID__', encodeURIComponent(id)), {
+                        method: 'POST',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': CSRF
+                        },
+                        keepalive: true
+                    }).catch(function () {});
+                });
+            }
+
+            document.addEventListener('click', function (e) {
+                if (!dd.contains(e.target) && !btn.contains(e.target)) close();
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') close();
+            });
+
+            window.addEventListener('resize', close);
         })();
     </script>
 

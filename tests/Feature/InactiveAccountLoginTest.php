@@ -26,10 +26,10 @@ class InactiveAccountLoginTest extends TestCase
         ]);
 
         $this->post(route('login'), [
-            'email'    => $user->email,
+            'nid'      => $user->nid,
             'password' => 'rahasia123',
         ])->assertRedirect()
-            ->assertSessionHasErrors('email');
+            ->assertSessionHasErrors('nid');
 
         $this->assertGuest();
     }
@@ -43,7 +43,7 @@ class InactiveAccountLoginTest extends TestCase
         ]);
 
         $this->post(route('login'), [
-            'email'    => $user->email,
+            'nid'      => $user->nid,
             'password' => 'rahasia123',
         ])->assertRedirect(route($user->dashboardRouteName()));
 
