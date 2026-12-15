@@ -351,7 +351,7 @@ class KunjunganTamuPortalTest extends TestCase
             ->assertSee('Setujui')
             ->assertSee('Batalkan')
             // Baris sudah disetujui -> TETAP ada tombol (revisi) + log.
-            ->assertSee('Sudah diapprove oleh')
+            ->assertSee('Sudah diizinkan oleh')
             ->assertSee('Ubah menjadi Dibatalkan')
             ->assertSee('Tamu Sudah Diproses');
 
@@ -384,7 +384,7 @@ class KunjunganTamuPortalTest extends TestCase
         $this->actingAs($user)->get(route('karyawan.kunjungan-tamu'))
             ->assertOk()
             // Disetujui → nama verifier (role Admin) + tanggal & jam.
-            ->assertSee('Sudah diapprove oleh')
+            ->assertSee('Sudah diizinkan oleh')
             ->assertSee('Budi Admin')
             ->assertSee('pada tanggal')
             // Ditolak → role verifier + atasnama + waktu.

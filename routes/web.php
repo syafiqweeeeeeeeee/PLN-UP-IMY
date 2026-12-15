@@ -22,6 +22,10 @@ Route::get('/layanan/form-registrasi-tamu', [\App\Http\Controllers\TamuControlle
 Route::post('/layanan/form-registrasi-tamu', [\App\Http\Controllers\TamuController::class, 'store'])
     ->middleware('throttle:10,1')
     ->name('layanan.registrasi-tamu.store');
+// Hapus berkas pendukung sementara (tombol "Hapus" pada preview form).
+Route::post('/layanan/form-registrasi-tamu/dokumen-sementara/hapus', [\App\Http\Controllers\TamuController::class, 'hapusDokumenSementara'])
+    ->middleware('throttle:30,1')
+    ->name('layanan.registrasi-tamu.hapus-dokumen-sementara');
 
 // API DEPENDENT DROPDOWN registrasi tamu (publik, tanpa auth — sama
 // seperti halaman form registrasi-nya):

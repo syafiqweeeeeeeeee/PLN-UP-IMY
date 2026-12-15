@@ -1113,6 +1113,7 @@
                             <div class="pln-input-icon">
                                 <i class="fas fa-user"></i>
                                 <input type="text" id="nama" name="nama" value="{{ old('nama') }}"
+                                       maxlength="150"
                                        placeholder="Nama sesuai KTP" required autocomplete="name"
                                        data-i18n-placeholder="form.ph_nama"
                                        class="pln-input @error('nama') has-error @enderror" />
@@ -1187,13 +1188,25 @@
                         <p class="pln-hint" style="margin: -0.4rem 0 0.5rem; font-size: 0.72rem;">
                             ZIP, RAR, PDF, DOC, DOCX, XLS, XLSX, JPG, JPEG, PNG — maksimal 10MB
                         </p>
+                        @php
+                            $dokumenSementara = $dokumenSementara ?? null;
+                            $extDokumen = strtolower((string) ($dokumenSementara['ext'] ?? ''));
+                            $badgeMap = ['zip' => 'badge-zip', 'pdf' => 'badge-pdf', 'jpg' => 'badge-img', 'jpeg' => 'badge-img', 'png' => 'badge-img'];
+                            $iconMap = ['zip' => 'fa-file-archive', 'rar' => 'fa-file-archive', 'doc' => 'fa-file-word', 'docx' => 'fa-file-word', 'xls' => 'fa-file-excel', 'xlsx' => 'fa-file-excel', 'pdf' => 'fa-file-pdf', 'jpg' => 'fa-file-image', 'jpeg' => 'fa-file-image', 'png' => 'fa-file-image'];
+                            $badgeDokumen = $badgeMap[$extDokumen] ?? '';
+                            $ikonDokumen = $iconMap[$extDokumen] ?? 'fa-file';
+                            $ukuranDokumen = (int) ($dokumenSementara['size'] ?? 0);
+                            $ukuranDokumenTeks = $ukuranDokumen >= 1048576
+                                ? number_format($ukuranDokumen / 1048576, 2) . ' MB'
+                                : max(1, (int) round($ukuranDokumen / 1024)) . ' KB';
+                        @endphp
                         <div id="dokumen-upload-status" class="text-danger" style="font-size: 0.75rem; margin-top: 0.25rem;"></div>
                         <div class="pln-upload-wrap">
-                            <input type="file" id="dokumen" name="dokumen" required
+                            <input type="file" id="dokumen" name="dokumen" @if(! $dokumenSementara) required @endif
                                    accept=".zip,.rar,.pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,application/pdf,image/jpeg,image/png,application/zip,application/x-zip-compressed,application/x-rar-compressed,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                                    class="pln-file-input" />
                             <div id="dokumen-area"
-                                 class="pln-dropzone @error('dokumen') has-error @enderror"
+                                 class="pln-dropzone @error('dokumen') has-error @enderror{{ $dokumenSementara ? ' hidden' : '' }}"
                                  role="button" tabindex="0"
                                  aria-label="Pilih berkas pendukung">
                                 <i class="fas fa-file-upload dz-icon"></i>
@@ -1205,14 +1218,22 @@
                                 </div>
                             </div>
                         </div>
+                        {{-- Penanda lampiran sementara agar file tidak hilang saat
+                             validasi field lain gagal (lihat TamuController@store). --}}
+                        <input type="hidden" name="dokumen_temp_token" id="dokumen_temp_token"
+                               value="{{ $dokumenSementara['token'] ?? '' }}">
+                        <input type="hidden" name="hapus_dokumen_temp" id="hapus_dokumen_temp" value="">
 
                         <!-- Preview Berkas Terpilih -->
-                        <div id="dokumen-preview" class="pln-file-card hidden" style="margin-top: 0.5rem;">
-                            <div id="dokumen-badge" class="file-badge">
-                                <i class="fas fa-file"></i>
+                        <div id="dokumen-preview" class="pln-file-card{{ $dokumenSementara ? '' : ' hidden' }}" style="margin-top: 0.5rem;">
+                            <div id="dokumen-badge" class="file-badge{{ $badgeDokumen ? ' ' . $badgeDokumen : '' }}">
+                                <i class="fas {{ $ikonDokumen }}"></i>
                             </div>
-                            <p id="dokumen-name" class="file-name"></p>
-                            <p id="dokumen-size" class="file-size"></p>
+                            <p id="dokumen-name" class="file-name">{{ $dokumenSementara['name'] ?? '' }}</p>
+                            <p id="dokumen-size" class="file-size">{{ $dokumenSementara ? $ukuranDokumenTeks : '' }}</p>
+                            <button type="button" class="btn-mini btn-mini-neutral" onclick="gantiDokumen()">
+                                <i class="fas fa-arrow-rotate-right"></i> Ganti
+                            </button>
                             <button type="button" class="btn-mini btn-mini-danger" onclick="removeDokumen()">
                                 <i class="fas fa-trash-can"></i> Hapus
                             </button>
@@ -1220,7 +1241,7 @@
                         @error('dokumen')
                             <p class="pln-field-error"><i class="fas fa-circle-exclamation"></i> <span id="dokumen-error">{{ $message }}</span></p>
                         @enderror
-                        <p id="dokumen-status" class="pln-hint" style="margin-top: 0.3rem; display: none;"></p>
+                        <p id="dokumen-status" class="pln-hint" style="margin-top: 0.3rem;{{ $dokumenSementara ? ' color: #16a34a;' : ' display: none;' }}">@if($dokumenSementara)✓ File terlampir: {{ $dokumenSementara['name'] }} ({{ $ukuranDokumenTeks }}) — tidak perlu diunggah ulang.@endif</p>
                     </div>
                 </div>
 
@@ -1580,6 +1601,7 @@
         var MAX_DOKUMEN  = 10 * 1024 * 1024; // 10 MB
         var DOKUMEN_EXT  = ['zip', 'doc', 'docx', 'xls', 'xlsx', 'pdf', 'rar', 'jpg', 'jpeg', 'png'];
         var DOKUMEN_TEXT = 'PDF, DOC, DOCX, XLS, XLSX, ZIP, RAR, JPG, JPEG, atau PNG';
+        var DOKUMEN_TEMP_DELETE_URL = '{{ route('layanan.registrasi-tamu.hapus-dokumen-sementara') }}';
 
         var DOKUMEN_BADGE_CLASS = {
             zip: 'badge-zip',
@@ -1619,22 +1641,23 @@
             return Math.max(1, Math.round(bytes / 1024)) + ' KB';
         }
 
-        /* Hapus file terpilih → kembali ke dropzone kosong */
-        window.removeDokumen = function () {
+        /* Bersihkan UI dokumen → kembali ke dropzone kosong */
+        function resetDokumenUi() {
             var input = document.getElementById('dokumen');
-            if (!input) {
-                console.error('[Dokumen] Input tidak ditemukan');
-                return;
-            }
-
-            input.value = '';
-
             var area = document.getElementById('dokumen-area');
             var preview = document.getElementById('dokumen-preview');
             var badge = document.getElementById('dokumen-badge');
             var nameEl = document.getElementById('dokumen-name');
             var sizeEl = document.getElementById('dokumen-size');
+            var statusEl = document.getElementById('dokumen-status');
+            var uploadStatusEl = document.getElementById('dokumen-upload-status');
+            var tokenEl = document.getElementById('dokumen_temp_token');
+            var hapusEl = document.getElementById('hapus_dokumen_temp');
 
+            if (input) {
+                input.value = '';
+                input.required = true;
+            }
             if (badge) {
                 badge.className = 'file-badge';
                 badge.innerHTML = '<i class="fas fa-file"></i>';
@@ -1645,16 +1668,53 @@
             if (area) {
                 area.classList.remove('has-error');
                 area.classList.remove('hidden');
-                // Tampilkan pesan default
                 var hint = area.querySelector('.pln-dropzone-hint');
                 if (hint) hint.textContent = 'atau seret & letakkan di sini — maksimal 10MB';
             }
-
-            // Sembunyikan status
-            var statusEl = document.getElementById('dokumen-status');
             if (statusEl) {
                 statusEl.style.display = 'none';
+                statusEl.textContent = '';
+                statusEl.style.color = '';
             }
+            var tokenLama = tokenEl ? tokenEl.value : '';
+            if (tokenEl) tokenEl.value = '';
+            if (hapusEl) hapusEl.value = '1';
+
+            // Hapus berkas sementara di server bila ada (best-effort);
+            // flag hapus_dokumen_temp tetap menjadi cadangan saat submit.
+            if (tokenLama && typeof window.fetch === 'function') {
+                var csrf = document.querySelector('#form-registrasi input[name="_token"]');
+                try {
+                    fetch(DOKUMEN_TEMP_DELETE_URL, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrf ? csrf.value : '',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        body: new FormData()
+                    }).catch(function () {});
+                } catch (err) {}
+            }
+        }
+
+        /* Hapus file terpilih → kembali ke dropzone kosong */
+        window.removeDokumen = function () {
+            var input = document.getElementById('dokumen');
+            if (!input) {
+                console.error('[Dokumen] Input tidak ditemukan');
+                return;
+            }
+
+            resetDokumenUi();
+            var uploadStatusEl = document.getElementById('dokumen-upload-status');
+            if (uploadStatusEl) uploadStatusEl.textContent = '';
+        };
+
+        /* Ganti berkas: buka file picker untuk memilih berkas baru */
+        window.gantiDokumen = function () {
+            var input = document.getElementById('dokumen');
+            if (input) input.click();
         };
 
         /* Preview dokumen: badge, nama, ukuran + sembunyikan dropzone kosong */
@@ -1670,6 +1730,8 @@
 
             var file = input.files[0];
             var ext = getFileExt(file.name);
+            var tokenEl = document.getElementById('dokumen_temp_token');
+            var masihAdaTemp = tokenEl && tokenEl.value;
 
             // Validasi sisi klien (server tetap sumber kebenaran)
             if (!isAllowedExt(file, DOKUMEN_EXT)) {
@@ -1678,7 +1740,8 @@
                 if (statusEl) {
                     statusEl.textContent = '✗ Format tidak didukung: .' + ext + ' (didukung: ' + DOKUMEN_TEXT + ')';
                 }
-                window.removeDokumen();
+                input.value = '';
+                if (!masihAdaTemp) resetDokumenUi();
 
                 if (window.AdminSwal) {
                     window.AdminSwal.warning(
@@ -1695,7 +1758,8 @@
                 if (statusEl) {
                     statusEl.textContent = '✗ Ukuran terlalu besar: ' + formatFileSize(file.size) + ' (maksimal: 10MB)';
                 }
-                window.removeDokumen();
+                input.value = '';
+                if (!masihAdaTemp) resetDokumenUi();
 
                 if (window.AdminSwal) {
                     window.AdminSwal.warning(
@@ -1705,6 +1769,11 @@
                 }
                 return;
             }
+
+            // Berkas baru valid menggantikan lampiran sementara (bila ada).
+            if (tokenEl) tokenEl.value = '';
+            var hapusEl = document.getElementById('hapus_dokumen_temp');
+            if (hapusEl) hapusEl.value = '';
 
             var area = document.getElementById('dokumen-area');
             var preview = document.getElementById('dokumen-preview');
@@ -3187,6 +3256,87 @@
 
         var nohpInput = document.getElementById('no_hp');
         if (nohpInput) nohpInput.addEventListener('input', function () { this.value = this.value.replace(/[^0-9+\-\s()]/g, '').slice(0, 25); });
+
+        /* ===== NAMA LENGKAP: hanya huruf, angka, spasi, strip (-), apostrof (')
+           Filter real-time pada ketikan, paste, drag-drop, dan autofill —
+           posisi kursor dipertahankan agar mengetik tetap nyaman. */
+        (function () {
+            var namaInput = document.getElementById('nama');
+            if (!namaInput) return;
+
+            var POLA_TERLARANG = /[^A-Za-z0-9'\- ]/g;
+
+            function bersihkanNama(teks) {
+                return String(teks || '').replace(POLA_TERLARANG, '');
+            }
+
+            function sanitasiNama() {
+                var nilaiAsli = namaInput.value;
+                var bersih = bersihkanNama(nilaiAsli);
+                if (bersih === nilaiAsli) return;
+
+                var posisi = namaInput.selectionStart;
+                var validSebelumKursor = posisi === null
+                    ? 0
+                    : bersihkanNama(nilaiAsli.slice(0, posisi)).length;
+
+                namaInput.value = bersih;
+                if (posisi !== null && document.activeElement === namaInput) {
+                    try {
+                        namaInput.setSelectionRange(validSebelumKursor, validSebelumKursor);
+                    } catch (e) {}
+                }
+            }
+
+            // Cegah karakter terlarang masuk saat mengetik; bila data campuran
+            // (mis. IME/autocomplete), sisipkan hanya bagian yang lolos.
+            namaInput.addEventListener('beforeinput', function (e) {
+                if (e.isComposing) return;
+                if (!e.inputType || e.inputType.indexOf('insert') !== 0) return;
+                if (typeof e.data !== 'string' || e.data === '') return;
+
+                if (bersihkanNama(e.data) !== e.data) {
+                    e.preventDefault();
+                    var valid = bersihkanNama(e.data);
+                    if (!valid) return;
+
+                    var start = namaInput.selectionStart != null ? namaInput.selectionStart : namaInput.value.length;
+                    var end = namaInput.selectionEnd != null ? namaInput.selectionEnd : start;
+                    if (typeof namaInput.setRangeText === 'function') {
+                        namaInput.setRangeText(valid, start, end, 'end');
+                    } else {
+                        namaInput.value = namaInput.value.slice(0, start) + valid + namaInput.value.slice(end);
+                    }
+                    namaInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            });
+
+            // Filter real-time: mencakup ketikan, paste, drag-drop, autofill.
+            namaInput.addEventListener('input', sanitasiNama);
+
+            // Paste: saring clipboard sebelum disisipkan + pertahankan caret.
+            namaInput.addEventListener('paste', function (e) {
+                var cd = e.clipboardData || window.clipboardData;
+                if (!cd) return;
+                var teks = cd.getData('text');
+                if (teks === '') return;
+                e.preventDefault();
+
+                var bersih = bersihkanNama(teks);
+                var start = namaInput.selectionStart != null ? namaInput.selectionStart : namaInput.value.length;
+                var end = namaInput.selectionEnd != null ? namaInput.selectionEnd : start;
+                if (typeof namaInput.setRangeText === 'function') {
+                    namaInput.setRangeText(bersih, start, end, 'end');
+                } else {
+                    namaInput.value = namaInput.value.slice(0, start) + bersih + namaInput.value.slice(end);
+                }
+                sanitasiNama();
+                namaInput.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+
+            // Bersihkan nilai lama (old()) bila membawa karakter terlarang.
+            sanitasiNama();
+        })();
     })();
 </script>@endpush
 

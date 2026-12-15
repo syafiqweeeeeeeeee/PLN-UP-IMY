@@ -7,6 +7,10 @@ use App\Models\Jabatan;
 use App\Models\Karyawan;
 use App\Models\Tamu;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
 /**
  * TamuController — pendaftaran tamu kantor/instansi.
@@ -22,11 +26,22 @@ use Illuminate\Http\Request;
  */
 class TamuController extends Controller
 {
-    public function create()
+    /** Key session untuk metadata berkas pendukung sementara. */
+    private const TEMP_DOKUMEN_SESSION = 'tamu_dokumen_sementara';
+
+    /** Folder sementara berkas pendukung pada disk private. */
+    private const TEMP_DOKUMEN_DIR = 'dokumen-temp';
+
+    public function create(Request $request)
     {
         $semuaTanggal = HariLibur::query()->orderBy('tanggal')->get();
+        $this->bersihkanTempoKedaluwarsa();
+        $dokumenSementara = $this->ambilDokumenSementara($request);
 
         return view('layanan.form-registrasi-tamu', [
+            // Berkas pendukung yang sudah lolos validasi pada percobaan
+            // sebelumnya — dipertahankan agar tidak perlu diunggah ulang.
+            'dokumenSementara' => $dokumenSementara,
             // Tanggal Merah (Y-m-d => keterangan) — tipe libur: diblokir
             // di sisi klien (merah/disabled) + ditolak validasi server.
             'tanggalMerah' => $semuaTanggal
@@ -43,12 +58,48 @@ class TamuController extends Controller
         ]);
     }
 
+    /**
+     * Hapus berkas pendukung sementara milik session (dipanggil tombol
+     * "Hapus" pada form tanpa menunggu submit ulang).
+     */
+    public function hapusDokumenSementara(Request $request)
+    {
+        $this->buangDokumenSementara($request);
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
+
+        return back();
+    }
+
     public function store(Request $request)
     {
+        $this->bersihkanTempoKedaluwarsa();
+
+        // Form mengirim flag ini saat user menghapus lampiran sementara
+        // (fallback bila request hapus via fetch gagal).
+        if ($request->boolean('hapus_dokumen_temp')) {
+            $this->buangDokumenSementara($request);
+        }
+
+        $hasNewFile = $request->hasFile('dokumen');
+        $metaTemp = $this->ambilDokumenSementara($request);
+        $tempDipakai = $hasNewFile ? null : $this->dokumenSementaraDipakai($request, $metaTemp);
+
+        // Dokumen bisa berasal dari upload baru ATAU berkas sementara yang
+        // sudah lolos validasi pada percobaan sebelumnya.
+        $aturanDokumen = [
+            $tempDipakai === null ? 'required' : 'nullable',
+            'file',
+            'mimes:pdf,doc,docx,xls,xlsx,zip,rar,jpg,jpeg,png',
+            'max:10240',
+        ];
+
         /* =========================================================
            1. VALIDASI
            ========================================================= */
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
             // NIK: wajib, persis 16 digit angka, unik di tabel tamus
             'nik' => [
                 'required',
@@ -56,19 +107,16 @@ class TamuController extends Controller
                 'unique:tamus,nik',
             ],
 
-            'nama'     => ['required', 'string', 'max:150'],
+            // Nama: hanya huruf, spasi, angka, strip (-), dan apostrof (').
+            'nama'     => ['required', 'string', 'max:150', "regex:/^[A-Za-z0-9' \-]+$/"],
             'instansi' => ['required', 'string', 'max:150'],
             'no_hp'    => ['required', 'string', 'max:25', 'regex:/^[0-9+\-\s()]+$/'],
             'email'    => ['required', 'email', 'max:150'],
 
-            // Berkas pendukung: WAJIB (multi-format —
-            // PDF, DOC/DOCX, XLS/XLSX, ZIP, RAR, JPG/JPEG/PNG) maksimal 10MB
-            'dokumen' => [
-                'required',
-                'file',
-                'mimes:pdf,doc,docx,xls,xlsx,zip,rar,jpg,jpeg,png',
-                'max:10240',
-            ],
+            // Berkas pendukung: WAJIB bila belum ada lampiran sementara
+            // yang valid (multi-format — PDF, DOC/DOCX, XLS/XLSX, ZIP,
+            // RAR, JPG/JPEG/PNG) maksimal 10MB.
+            'dokumen' => $aturanDokumen,
 
             'tujuan_ditemui' => ['required', 'string', 'max:150'],
 
@@ -246,6 +294,8 @@ class TamuController extends Controller
             'nik.unique'                => 'NIK ini sudah terdaftar sebelumnya.',
             'nama.required'             => 'Nama lengkap wajib diisi.',
             'nama.max'                  => 'Nama lengkap maksimal :max karakter.',
+            'nama.regex'                => "Nama lengkap hanya boleh berisi huruf, angka, spasi, tanda strip (-), dan tanda petik (')."
+                . ' Karakter simbol lainnya tidak diperbolehkan.',
             'instansi.required'         => 'Perusahaan / instansi wajib diisi.',
             'no_hp.required'            => 'No. WhatsApp / HP wajib diisi.',
             'no_hp.regex'               => 'Format No. WhatsApp / HP tidak valid.',
@@ -270,27 +320,79 @@ class TamuController extends Controller
             'orang_ditemui.max'         => 'Nama orang yang ditemui maksimal :max karakter.',
         ]);
 
+        if ($validator->fails()) {
+            // Dokumen baru yang valid tetap disimpan sementara meskipun
+            // field lain gagal, agar user tidak perlu memilih ulang berkas.
+            if ($hasNewFile && ! $validator->errors()->has('dokumen')) {
+                try {
+                    $this->simpanDokumenSementara($request, $request->file('dokumen'));
+                } catch (\Throwable $e) {
+                    report($e);
+
+                    return back()
+                        ->withInput($request->except(['dokumen', '_token']))
+                        ->withErrors(array_merge($validator->errors()->toArray(), [
+                            'dokumen' => ['Berkas gagal disimpan. Silakan unggah ulang.'],
+                        ]));
+                }
+            }
+
+            return back()
+                ->withInput($request->except(['dokumen', '_token']))
+                ->withErrors($validator);
+        }
+
+        $validated = $validator->validated();
+
         /* =========================================================
-           2. SIMPAN BERKAS PENDUKUNG ke DISK PRIVATE (jika ada)
-              (storage/app/private — disajikan lewat controller
+           2. SIMPAN BERKAS PENDUKUNG ke DISK PRIVATE
+              (storage/app/private/documents — disajikan lewat controller
               ber-auth TamuDocumentController; kolom DB tetap
-              bernama `dokumen_zip` — legacy name)
+              bernama `dokumen_zip` — legacy name). Berkas dapat berasal
+              dari upload baru atau lampiran sementara yang dipindahkan.
            ========================================================= */
         $dokumen_zip = null;
 
-        // Berkas WAJIB (sudah divalidasi di atas). Kegagalan menyimpan
-        // (disk penuh / izin) tidak boleh menjadi 500 mentah, dan tamu
-        // tidak boleh tersimpan tanpa dokumen yang diminta.
-        if ($request->hasFile('dokumen')) {
+        // Kegagalan menyimpan (disk penuh / izin) tidak boleh menjadi 500
+        // mentah, dan tamu tidak boleh tersimpan tanpa dokumen yang diminta.
+        if ($hasNewFile) {
             try {
                 $dokumen_zip = $request->file('dokumen')->store('dokumen', 'private');
             } catch (\Throwable $e) {
                 report($e);
 
                 return back()
-                    ->withInput()
+                    ->withInput($request->except(['dokumen', '_token']))
                     ->withErrors(['dokumen' => 'Berkas gagal disimpan. Silakan unggah ulang.']);
             }
+
+            // Berkas baru menggantikan lampiran sementara lama (bila ada).
+            $this->buangDokumenSementara($request);
+        } elseif ($tempDipakai !== null) {
+            $ext = strtolower((string) ($tempDipakai['ext'] ?? pathinfo((string) $tempDipakai['path'], PATHINFO_EXTENSION)));
+            $tujuan = 'dokumen/' . Str::random(40) . ($ext !== '' ? '.' . $ext : '');
+            $disk = Storage::disk('private');
+
+            try {
+                if (! $disk->directoryExists('dokumen')) {
+                    $disk->makeDirectory('dokumen');
+                }
+
+                if (! $disk->copy($tempDipakai['path'], $tujuan)) {
+                    throw new \RuntimeException('Gagal menyalin berkas sementara.');
+                }
+
+                $disk->delete($tempDipakai['path']);
+                $dokumen_zip = $tujuan;
+            } catch (\Throwable $e) {
+                report($e);
+
+                return back()
+                    ->withInput($request->except(['dokumen', '_token']))
+                    ->withErrors(['dokumen' => 'Berkas gagal disimpan. Silakan unggah ulang.']);
+            }
+
+            $request->session()->forget(self::TEMP_DOKUMEN_SESSION);
         }
 
         /* =========================================================
@@ -320,5 +422,89 @@ class TamuController extends Controller
         return redirect()
             ->route('layanan.registrasi-tamu')
             ->with('success', 'Pendaftaran tamu berhasil! Silakan menuju front office untuk check-in.');
+    }
+
+    /** Ambil metadata dokumen sementara dari session bila berkasnya masih ada. */
+    private function ambilDokumenSementara(Request $request): ?array
+    {
+        $meta = $request->session()->get(self::TEMP_DOKUMEN_SESSION);
+
+        if (! is_array($meta) || empty($meta['path']) || empty($meta['token'])) {
+            return null;
+        }
+
+        if (! Storage::disk('private')->exists($meta['path'])) {
+            $request->session()->forget(self::TEMP_DOKUMEN_SESSION);
+
+            return null;
+        }
+
+        return $meta;
+    }
+
+    /** Pastikan token dari form cocok dengan dokumen sementara di session. */
+    private function dokumenSementaraDipakai(Request $request, ?array $meta): ?array
+    {
+        if ($meta === null) {
+            return null;
+        }
+
+        $token = (string) $request->input('dokumen_temp_token', '');
+
+        if ($token === '' || ! hash_equals((string) $meta['token'], $token)) {
+            return null;
+        }
+
+        return $meta;
+    }
+
+    /** Simpan berkas yang valid ke folder sementara + catat di session. */
+    private function simpanDokumenSementara(Request $request, UploadedFile $file): void
+    {
+        $this->buangDokumenSementara($request);
+
+        $ext = strtolower($file->getClientOriginalExtension() ?: (string) $file->extension());
+        $token = Str::random(48);
+        $namaSimpan = $token . ($ext !== '' ? '.' . $ext : '');
+        $path = $file->storeAs(self::TEMP_DOKUMEN_DIR, $namaSimpan, 'private');
+
+        if (! $path) {
+            throw new \RuntimeException('Gagal menyimpan berkas sementara.');
+        }
+
+        $request->session()->put(self::TEMP_DOKUMEN_SESSION, [
+            'token' => $token,
+            'path'  => $path,
+            'name'  => $file->getClientOriginalName(),
+            'size'  => (int) $file->getSize(),
+            'ext'   => $ext,
+        ]);
+    }
+
+    /** Hapus berkas sementara + metadata session. */
+    private function buangDokumenSementara(Request $request): void
+    {
+        $meta = $request->session()->pull(self::TEMP_DOKUMEN_SESSION);
+
+        if (is_array($meta) && ! empty($meta['path'])) {
+            Storage::disk('private')->delete($meta['path']);
+        }
+    }
+
+    /** Housekeeping: bersihkan berkas sementara yang terlalu lama. */
+    private function bersihkanTempoKedaluwarsa(): void
+    {
+        $disk = Storage::disk('private');
+        $batas = now()->subHours(6)->getTimestamp();
+
+        try {
+            foreach ($disk->files(self::TEMP_DOKUMEN_DIR) as $path) {
+                if ($disk->lastModified($path) < $batas) {
+                    $disk->delete($path);
+                }
+            }
+        } catch (\Throwable $e) {
+            // Pembersihan bersifat housekeeping — jangan ganggu alur utama.
+        }
     }
 }

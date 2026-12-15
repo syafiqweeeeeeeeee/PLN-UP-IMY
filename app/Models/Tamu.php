@@ -322,16 +322,35 @@ class Tamu extends Model
        STATUS KUNJUNGAN — turunan dari check-in / check-out
        ========================================================= */
 
-    /** Kunjungan sudah SELESAI (sudah check-out). */
-    public function isSelesai(): bool
+    /**
+     * Apakah waktu kunjungan sudah berakhir — slot kunjungan berlangsung
+     * satu jam sejak jam mulai (`tanggal_kunjungan`).
+     */
+    public function waktuKunjunganBerakhir(): bool
     {
-        return $this->checked_out_at !== null;
+        if ($this->tanggal_kunjungan === null) {
+            return false;
+        }
+
+        return now()->greaterThanOrEqualTo($this->tanggal_kunjungan->copy()->addHour());
     }
 
-    /** Sedang BERKUNJUNG: sudah check-in, belum check-out. */
+    /**
+     * Kunjungan sudah SELESAI — sudah check-out, atau kunjungan yang sudah
+     * disetujui dan waktu kunjungannya sudah berakhir (otomatis selesai).
+     */
+    public function isSelesai(): bool
+    {
+        return $this->checked_out_at !== null
+            || ($this->status_verifikasi === self::STATUS_DISETUJUI && $this->waktuKunjunganBerakhir());
+    }
+
+    /** Sedang BERKUNJUNG: sudah check-in, belum check-out, waktu belum habis. */
     public function isBerkunjung(): bool
     {
-        return $this->checked_in_at !== null && $this->checked_out_at === null;
+        return $this->checked_in_at !== null
+            && $this->checked_out_at === null
+            && ! $this->waktuKunjunganBerakhir();
     }
 
     /** Boleh check-in: kunjungan disetujui & belum pernah check-in/check-out. */
@@ -438,18 +457,33 @@ class Tamu extends Model
     /**
      * Filter status gabungan untuk dropdown admin:
      * - "menunggu" / "disetujui" / "ditolak" → status verifikasi
-     * - "berkunjung" (belum check-out) / "selesai" (sudah check-out)
+     * - "berkunjung" (belum check-out & waktu belum habis) / "selesai"
+     *   (sudah check-out atau waktu kunjungan sudah berakhir otomatis)
      *   → hanya di antara tamu yang sudah disetujui.
      */
     public function scopeStatus($query, ?string $status)
     {
+        $batasWaktu = now()->subHour();
+
         return match ($status) {
             self::STATUS_MENUNGGU  => $query->where('status_verifikasi', self::STATUS_MENUNGGU),
             self::STATUS_DISETUJUI => $query->where('status_verifikasi', self::STATUS_DISETUJUI),
             self::STATUS_DITOLAK   => $query->where('status_verifikasi', self::STATUS_DITOLAK),
-            'berkunjung' => $query->where('status_verifikasi', self::STATUS_DISETUJUI)->whereNull('checked_out_at'),
-            'selesai'    => $query->where('status_verifikasi', self::STATUS_DISETUJUI)->whereNotNull('checked_out_at'),
-            default      => $query,
+            'berkunjung' => $query->where('status_verifikasi', self::STATUS_DISETUJUI)
+                ->whereNull('checked_out_at')
+                ->where(function ($q) use ($batasWaktu) {
+                    $q->whereNull('tanggal_kunjungan')
+                      ->orWhere('tanggal_kunjungan', '>', $batasWaktu);
+                }),
+            'selesai' => $query->where('status_verifikasi', self::STATUS_DISETUJUI)
+                ->where(function ($q) use ($batasWaktu) {
+                    $q->whereNotNull('checked_out_at')
+                      ->orWhere(function ($q2) use ($batasWaktu) {
+                          $q2->whereNotNull('tanggal_kunjungan')
+                             ->where('tanggal_kunjungan', '<=', $batasWaktu);
+                      });
+                }),
+            default => $query,
         };
     }
 

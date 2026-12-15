@@ -334,6 +334,45 @@ class AdminTamuTest extends TestCase
             ->assertDontSee('Tamu Selesai');
     }
 
+    public function test_tamu_disetujui_otomatis_selesai_saat_waktu_kunjungan_berakhir(): void
+    {
+        $admin = $this->adminWithPermissions(['tamu.view', 'tamu.checkout']);
+        $expired = $this->createTamu([
+            'nik'               => '3201123456780601',
+            'nama'              => 'Tamu Selesai Otomatis',
+            'status_verifikasi' => Tamu::STATUS_DISETUJUI,
+            'verified_by'       => $admin->id,
+            'verified_at'       => now()->subDay(),
+            'tanggal_kunjungan' => now()->subHours(2),
+        ]);
+        $aktif = $this->createTamu([
+            'nik'               => '3201123456780602',
+            'nama'              => 'Tamu Masih Berjalan',
+            'status_verifikasi' => Tamu::STATUS_DISETUJUI,
+            'verified_by'       => $admin->id,
+            'verified_at'       => now()->subMinutes(10),
+            'tanggal_kunjungan' => now()->addMinutes(30),
+        ]);
+
+        $this->assertTrue($expired->fresh()->isSelesai());
+        $this->assertFalse($aktif->fresh()->isSelesai());
+
+        // Filter Selesai memuat kunjungan yang waktunya sudah berakhir dan
+        // catatannya berbunyi "Sudah diizinkan oleh".
+        $this->actingAs($admin)
+            ->get(route('admin.tamu.index', ['status' => 'selesai']))
+            ->assertOk()
+            ->assertSee('Tamu Selesai Otomatis')
+            ->assertSee('Sudah diizinkan oleh')
+            ->assertDontSee('Tamu Masih Berjalan');
+
+        // Opsi filter "Berkunjung" sudah dihapus dari dropdown status.
+        $this->actingAs($admin)
+            ->get(route('admin.tamu.index'))
+            ->assertOk()
+            ->assertDontSee('value="berkunjung"', false);
+    }
+
     public function test_index_filters_by_verifikasi_menunggu(): void
     {
         $admin = $this->adminWithPermissions(['tamu.view']);
@@ -434,7 +473,7 @@ class AdminTamuTest extends TestCase
         $this->assertSame(3, substr_count($response->getContent(), 'onclick="openVerifikasiModal('));
     }
 
-    public function test_index_tabel_ringkas_lima_kolom_sisanya_di_popup(): void
+    public function test_index_tabel_tujuh_kolom_utama_dan_popup_detail(): void
     {
         $admin = $this->adminWithPermissions(['tamu.view']);
         $this->createTamu();
@@ -444,22 +483,28 @@ class AdminTamuTest extends TestCase
 
         $html = $response->getContent();
 
-        // Header: hanya 5 kolom — No/Waktu Masuk, Jadwal, Instansi, Status, Aksi.
+        // Header: 7 kolom — Instansi, Bidang, Orang, Jumlah, Dokumen, Status, Aksi.
         $this->assertSame(1, preg_match('/<thead>(.*?)<\/thead>/s', $html, $head));
-        $this->assertSame(5, substr_count($head[1], '<th'));
-        foreach (['No / Waktu Masuk', 'Jadwal Kunjungan', 'Instansi', 'Status', 'Aksi'] as $label) {
+        $this->assertSame(7, substr_count($head[1], '<th'));
+        foreach (['Instansi', 'Bidang Ditemui', 'Orang yang Ditemui', 'Jumlah Tamu', 'Dokumen', 'Status', 'Aksi'] as $label) {
             $this->assertStringContainsString($label, $head[1]);
         }
+        // Kolom lama tidak lagi tampil di tabel.
+        $this->assertStringNotContainsString('No / Waktu Masuk', $head[1]);
+        $this->assertStringNotContainsString('Jadwal Kunjungan', $head[1]);
 
-        // Baris data juga hanya 5 sel (identitas, kontak, tujuan & dokumen
-        // sudah pindah ke popup detail).
+        // Baris data 7 sel; tombol dokumen memanggil openDokumenModal.
         $this->assertSame(1, preg_match('/<tbody>(.*?)<\/tbody>/s', $html, $body));
         $this->assertSame(1, preg_match('/<tr[^>]*>(.*?)<\/tr>/s', $body[1], $row));
-        $this->assertSame(5, substr_count($row[1], '<td'));
+        $this->assertSame(7, substr_count($row[1], '<td'));
+        $this->assertStringContainsString('data-dokumen-url=', $row[1]);
+        $this->assertStringContainsString('openDokumenModal(', $row[1]);
 
-        // Payload popup tetap memuat identitas + kontak (WA & email).
+        // Payload popup tetap memuat identitas, kontak, jadwal & waktu masuk.
         $this->assertStringContainsString('"wa":', $html);
         $this->assertStringContainsString('"email":', $html);
+        $this->assertStringContainsString('"tanggal":', $html);
+        $this->assertStringContainsString('"daftar":', $html);
         $this->assertStringContainsString('waHref(', $html);
         $this->assertStringContainsString('mailto:', $html);
     }

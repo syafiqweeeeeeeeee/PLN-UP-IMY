@@ -396,7 +396,6 @@
             <option value="menunggu" @selected(request('status') === 'menunggu')>Menunggu Verifikasi</option>
             <option value="disetujui" @selected(request('status') === 'disetujui')>Disetujui</option>
             <option value="ditolak" @selected(request('status') === 'ditolak')>Ditolak</option>
-            <option value="berkunjung" @selected(request('status') === 'berkunjung')>Berkunjung</option>
             <option value="selesai" @selected(request('status') === 'selesai')>Selesai</option>
         </select>
         <button type="submit" class="btn-corp btn-corp-primary" style="padding:0.5rem 1rem; font-size:0.8rem;">
@@ -493,7 +492,7 @@
                         @if ($tamu->status_verifikasi === \App\Models\Tamu::STATUS_DITOLAK)
                             <span class="kt-badge ditolak" title="Kunjungan ditolak"><i class="fas fa-circle"></i> Ditolak</span>
                         @elseif ($tamu->status_verifikasi === \App\Models\Tamu::STATUS_DISETUJUI)
-                            @if ($tamu->checked_out_at)
+                            @if ($tamu->isSelesai())
                                 <span class="kt-badge selesai"><i class="fas fa-circle"></i> Selesai</span>
                             @elseif ($tamu->checked_in_at)
                                 <span class="kt-badge disetujui" title="Sedang berkunjung"><i class="fas fa-circle"></i> Berkunjung</span>
@@ -579,11 +578,11 @@
                             <span class="kt-verify-log approved">
                                 <i class="fas fa-circle-check"></i>
                                 @if ($tamu->verified_at && $tamu->verifier)
-                                    Sudah diapprove oleh <strong>{{ $tamu->verifier_name }}</strong>
+                                    Sudah diizinkan oleh <strong>{{ $tamu->verifier_name }}</strong>
                                     pada tanggal {{ $tamu->verified_at->format('Y-m-d') }}
                                     jam {{ $tamu->verified_at->format('H.i') }}
                                 @else
-                                    Sudah diapprove oleh <strong>{{ $tamu->verifier_name }}</strong>
+                                    Sudah diizinkan oleh <strong>{{ $tamu->verifier_name }}</strong>
                                 @endif
                             </span>
                         @else

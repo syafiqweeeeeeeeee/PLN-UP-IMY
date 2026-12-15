@@ -111,15 +111,19 @@ class TamuController extends Controller
         $akhirHari = $awalHari->copy()->addDay();
         $awalBulan = now()->startOfMonth();
 
+        $batasAktif = now()->subHour()->toDateTimeString();
+
         $statRow = $this->filteredQuery($request)
             ->reorder()
             ->selectRaw(
                 'SUM(CASE WHEN created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) AS hari_ini, '
-                . 'SUM(CASE WHEN checked_out_at IS NULL THEN 1 ELSE 0 END) AS aktif, '
+                . 'SUM(CASE WHEN status_verifikasi = ? AND checked_out_at IS NULL AND (tanggal_kunjungan IS NULL OR tanggal_kunjungan > ?) THEN 1 ELSE 0 END) AS aktif, '
                 . 'SUM(CASE WHEN created_at >= ? AND created_at < ? THEN 1 ELSE 0 END) AS bulan_ini',
                 [
                     $awalHari->toDateTimeString(),
                     $akhirHari->toDateTimeString(),
+                    Tamu::STATUS_DISETUJUI,
+                    $batasAktif,
                     $awalBulan->toDateTimeString(),
                     $awalBulan->copy()->addMonth()->toDateTimeString(),
                 ]
@@ -153,8 +157,11 @@ class TamuController extends Controller
             'jumlah'    => $t->jumlah_tamu,
             'tanggal'   => $t->tanggal_kunjungan?->format('Y-m-d H:i'),
             'daftar'    => $t->created_at->format('Y-m-d H:i'),
-            // Status verifikasi utk badge kartu status di modal detail.
-            'verifikasi' => $t->status_verifikasi,
+            // Status badge kartu status di modal detail — kunjungan yang
+            // waktunya sudah berakhir tampil "Selesai" (sama dgn tabel).
+            'verifikasi' => $t->isSelesai() && $t->status_verifikasi === Tamu::STATUS_DISETUJUI
+                ? 'selesai'
+                : $t->status_verifikasi,
             // Nilai mentah utk <input type="datetime-local"> pada modal edit
             'tanggal_input' => $t->tanggal_kunjungan?->format('Y-m-d\\TH:i'),
             // URL unduh dokumen ZIP (null bila tanpa lampiran)
@@ -309,7 +316,7 @@ class TamuController extends Controller
         $statusOf = static function (Tamu $t): array {
             return match (true) {
                 $t->status_verifikasi === Tamu::STATUS_DITOLAK => ['Ditolak', 'ditolak'],
-                $t->status_verifikasi === Tamu::STATUS_DISETUJUI && $t->checked_out_at !== null => ['Selesai', 'selesai'],
+                $t->status_verifikasi === Tamu::STATUS_DISETUJUI && $t->isSelesai() => ['Selesai', 'selesai'],
                 $t->status_verifikasi === Tamu::STATUS_DISETUJUI => ['Disetujui', 'disetujui'],
                 default => ['Menunggu', 'menunggu'],
             };
@@ -705,7 +712,12 @@ class TamuController extends Controller
                         $t->keperluan,
                         $t->checked_in_at?->format('Y-m-d H:i'),
                         $t->checked_out_at?->format('Y-m-d H:i'),
-                        $t->checked_out_at ? 'Selesai' : 'Berkunjung',
+                        match (true) {
+                            $t->status_verifikasi === Tamu::STATUS_DITOLAK => 'Ditolak',
+                            $t->status_verifikasi === Tamu::STATUS_MENUNGGU => 'Menunggu',
+                            $t->isSelesai() => 'Selesai',
+                            default => 'Disetujui',
+                        },
                     ]);
                 }
             });

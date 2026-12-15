@@ -142,6 +142,7 @@
     .dtm-status-chip.menunggu  { background: #fef3c7; color: #b45309; }
     .dtm-status-chip.disetujui { background: #dcfce7; color: #15803d; }
     .dtm-status-chip.ditolak   { background: #fee2e2; color: #dc2626; }
+    .dtm-status-chip.selesai   { background: #f1f5f9; color: #64748b; }
     .dtm-status-info {
         margin-top: 0.55rem;
         font-size: 0.8rem;
@@ -165,6 +166,7 @@
     html.theme-dark .dtm-status-chip.menunggu  { background: rgba(180, 83, 9, .25); color: #fcd34d; }
     html.theme-dark .dtm-status-chip.disetujui { background: rgba(21, 128, 61, .25); color: #86efac; }
     html.theme-dark .dtm-status-chip.ditolak   { background: rgba(220, 38, 38, .25); color: #fca5a5; }
+    html.theme-dark .dtm-status-chip.selesai   { background: rgba(100, 116, 139, .25); color: #cbd5e1; }
 </style>
 @endonce
 

@@ -162,7 +162,7 @@
            ke kolom Instansi. Di layar sempit tabel tetap bisa digulir
            horizontal, bukan memampatkan tombol aksi. */
         table-layout: fixed;
-        min-width: 1100px;
+        min-width: 1180px;
     }
     .tamu-table thead th {
         text-align: left;
@@ -181,13 +181,15 @@
     .tamu-table thead th.text-center { text-align: center; }
 
     /* Lebar kolom agar tabel tidak "loncat" antar halaman & tetap rapi.
-       Ringkas: No/Waktu Masuk — Jadwal — Instansi — Status — Aksi.
-       Identitas, kontak, tujuan & dokumen ada di POPUP DETAIL. */
-    .tamu-table th.col-no        { width: 230px; }
-    .tamu-table th.col-jadwal    { width: 200px; }
+       Ringkas: Instansi — Bidang — Orang — Jumlah — Dokumen — Status — Aksi.
+       Identitas, kontak, jadwal masuk & keperluan ada di POPUP DETAIL. */
     .tamu-table th.col-instansi  { width: auto; } /* sisa ruang -> instansi */
-    .tamu-table th.col-status    { width: 285px; }
-    .tamu-table th.col-aksi      { width: 250px; } /* 6 tombol aksi sejajar */
+    .tamu-table th.col-bidang    { width: 160px; }
+    .tamu-table th.col-orang     { width: 165px; }
+    .tamu-table th.col-jumlah    { width: 95px; }
+    .tamu-table th.col-dokumen   { width: 120px; }
+    .tamu-table th.col-status    { width: 235px; }
+    .tamu-table th.col-aksi      { width: 210px; }
     html.theme-dark .tamu-table thead th { background: var(--panel); border-color: var(--line); }
     .tamu-table tbody td {
         padding: 0.75rem 0.9rem;
@@ -212,70 +214,21 @@
     html.theme-dark .tamu-table tbody tr:nth-child(even) { background: rgba(255,255,255,0.02); }
     html.theme-dark .tamu-table tbody tr:hover { background: var(--panel); }
 
-    /* ===== Kolom Waktu Daftar: nomor + tanggal/jam bertumpuk =====
-       Struktur dua kolom kecil — label kiri (ikon) + nilai kanan —
-       agar tanggal & jam sejajar vertikal dan mudah dipindai. */
-    .tamu-waktu-row { display: flex; align-items: center; gap: 0.65rem; }
-    .tamu-no-badge {
-        min-width: 30px;
-        height: 30px;
-        padding: 0 6px;
-        border-radius: 9px;
-        background: #f1f5f9;
-        color: #64748b;
-        font-size: 0.72rem;
-        font-weight: 700;
+    /* ===== Kolom Bidang / Orang / Jumlah Tamu ===== */
+    .tamu-bidang .cell-ellipsis { font-weight: 600; color: var(--pln-text); }
+    .tamu-orang .cell-ellipsis { font-weight: 500; color: #475569; }
+    html.theme-dark .tamu-orang .cell-ellipsis { color: var(--ink-body); }
+    .tamu-jumlah {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        flex-shrink: 0;
-    }
-    html.theme-dark .tamu-no-badge { background: var(--panel); color: var(--ink-muted); }
-    .tamu-waktu { font-size: 0.78rem; white-space: nowrap; line-height: 1.45; }
-    .tamu-waktu-meta {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.25rem;
-    }
-    /* Baris "Daftar": tanggal + jam dalam satu pill netral */
-    .waktu-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-        padding: 0.16rem 0.5rem;
-        border-radius: 8px;
-        background: #f8fafc;
-        border: 1px solid #eef2f7;
-        font-size: 0.71rem;
-        color: #475569;
-        white-space: nowrap;
-        font-variant-numeric: tabular-nums;
-    }
-    .waktu-pill i { font-size: 0.64rem; color: #94a3b8; width: 13px; text-align: center; }
-    .waktu-pill .pill-jam { font-weight: 600; color: var(--pln-text); }
-    .waktu-pill .pill-sep { color: #cbd5e1; }
-    html.theme-dark .waktu-pill { background: var(--panel); border-color: var(--line); color: var(--ink-muted); }
-    html.theme-dark .waktu-pill .pill-jam { color: var(--ink-heading); }
-    /* Baris "Jadwal kunjungan" — pill hijau sebagai pembeda jelas */
-    .kunjungan-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-        max-width: 100%;
-        padding: 0.16rem 0.5rem;
-        border-radius: 8px;
-        background: #f0fdf4;
-        border: 1px solid #dcfce7;
-        color: #15803d;
-        font-size: 0.7rem;
+        gap: 0.3rem;
+        font-size: 0.76rem;
         font-weight: 600;
+        color: var(--pln-text);
         white-space: nowrap;
-        font-variant-numeric: tabular-nums;
     }
-    .kunjungan-chip i { font-size: 0.62rem; color: #16a34a; width: 13px; text-align: center; }
-    .kunjungan-chip .chip-sep { color: #86efac; }
-    html.theme-dark .kunjungan-chip { background: rgba(21,128,61,0.18); border-color: rgba(34,197,94,0.3); color: #86efac; }
+    .tamu-jumlah i { font-size: 0.68rem; color: #94a3b8; }
 
     .tamu-nama { font-weight: 700; color: var(--pln-text); }
     .tamu-nik  { font-size: 0.74rem; color: #9ca3af; font-family: monospace; letter-spacing: 0.4px; }
@@ -377,6 +330,7 @@
     }
     .doc-chip i { color: #dc2626; }
     .doc-chip:hover { background: #dbeafe; border-color: #bfdbfe; color: #1d4ed8; }
+    button.doc-chip { cursor: pointer; font-family: inherit; }
     .doc-empty {
         width: 56px;
         height: 34px;
@@ -1068,7 +1022,6 @@
         <option value="menunggu" @selected(request('status') === 'menunggu')>Menunggu Verifikasi</option>
         <option value="disetujui" @selected(request('status') === 'disetujui')>Disetujui</option>
         <option value="ditolak" @selected(request('status') === 'ditolak')>Ditolak</option>
-        <option value="berkunjung" @selected(request('status') === 'berkunjung')>Berkunjung</option>
         <option value="selesai" @selected(request('status') === 'selesai')>Selesai</option>
     </select>
     <button type="submit" class="btn-corp btn-corp-primary" style="padding:0.5rem 1rem; font-size:0.8rem;">
@@ -1090,9 +1043,11 @@
     <table class="tamu-table">
         <thead>
             <tr>
-                <th class="col-no">No / Waktu Masuk</th>
-                <th class="col-jadwal">Jadwal Kunjungan</th>
                 <th class="col-instansi">Instansi</th>
+                <th class="col-bidang">Bidang Ditemui</th>
+                <th class="col-orang">Orang yang Ditemui</th>
+                <th class="col-jumlah text-center">Jumlah Tamu</th>
+                <th class="col-dokumen text-center">Dokumen</th>
                 <th class="col-status text-center">Status</th>
                 <th class="col-aksi text-right">Aksi</th>
             </tr>
@@ -1100,42 +1055,39 @@
         <tbody>
             @forelse ($tamus as $tamu)
             <tr data-tamu-id="{{ $tamu->id }}">
-                <td class="tamu-waktu">
-                    <div class="tamu-waktu-row">
-                        <span class="tamu-no-badge">{{ ($tamus->currentPage() - 1) * $tamus->perPage() + $loop->iteration }}</span>
-                        <div class="tamu-waktu-meta">
-                            <span class="waktu-pill" title="Waktu pendaftaran">
-                                <i class="fas fa-calendar-day"></i>{{ $tamu->created_at->format('Y-m-d') }}
-                                <span class="pill-sep">·</span>
-                                <span class="pill-jam">{{ $tamu->created_at->format('H:i') }}</span>
-                            </span>
-                        </div>
-                    </div>
-                </td>
-                {{-- Jadwal kunjungan — kolom tersendiri. Identitas, kontak,
-                     tujuan & dokumen tidak lagi dipertampilkan di tabel:
-                     semuanya ada di POPUP DETAIL (tombol mata). --}}
-                <td class="tamu-jadwal">
-                    <span class="kunjungan-chip" title="Jadwal kunjungan yang dipilih tamu">
-                        <i class="fas fa-calendar-check"></i>
-                        {{ $tamu->tanggal_kunjungan?->format('Y-m-d') ?? '—' }}
-                        @if ($tamu->tanggal_kunjungan)
-                            <span class="chip-sep">·</span>
-                            <span>{{ $tamu->tanggal_kunjungan->format('H:i') }}</span>
-                        @endif
-                    </span>
-                </td>
                 <td class="tamu-instansi" title="{{ $tamu->instansi }}">
-                    <span class="cell-ellipsis">{{ $tamu->instansi ?? '—' }}</span>
+                    <span class="cell-ellipsis">{{ $tamu->instansi ?: '—' }}</span>
+                </td>
+                <td class="tamu-bidang" title="{{ $tamu->tujuan_ditemui }}">
+                    <span class="cell-ellipsis">{{ $tamu->tujuan_ditemui ?: '—' }}</span>
+                </td>
+                <td class="tamu-orang" title="{{ $tamu->orang_ditemui }}">
+                    <span class="cell-ellipsis">{{ $tamu->orang_ditemui ?: '—' }}</span>
+                </td>
+                <td class="text-center">
+                    <span class="tamu-jumlah"><i class="fas fa-users"></i>{{ $tamu->jumlah_tamu ?? 0 }} orang</span>
+                </td>
+                <td class="text-center">
+                    @if ($tamu->dokumen_zip)
+                        <button type="button" class="doc-chip"
+                                title="Buka / unduh dokumen pendukung {{ $tamu->nama }}"
+                                data-dokumen-url="{{ $tamu->dokumen_zip_url }}"
+                                data-dokumen-nama="{{ $tamu->nama }}"
+                                onclick="openDokumenModal(this.dataset.dokumenUrl, this.dataset.dokumenNama)">
+                            <i class="fas fa-paperclip"></i> Dokumen
+                        </button>
+                    @else
+                        <span class="doc-empty" title="Tidak ada dokumen">—</span>
+                    @endif
                 </td>
                 <td class="text-center tamu-status">
                     {{-- Alur verifikasi: Menunggu -> Disetujui/Ditolak.
-                         Setelah disetujui, kunjungan berjalan (Berkunjung/Selesai
-                         mengikuti check-in/out). Ditolak = kunjungan batal. --}}
+                         Setelah disetujui, kunjungan otomatis Selesai bila
+                         waktu kunjungannya sudah berakhir. Ditolak = batal. --}}
                     @if ($tamu->status_verifikasi === \App\Models\Tamu::STATUS_DITOLAK)
                         <span class="tamu-badge ditolak" title="Kunjungan ditolak"><i class="fas fa-circle"></i> Ditolak</span>
                     @elseif ($tamu->status_verifikasi === \App\Models\Tamu::STATUS_DISETUJUI)
-                        @if ($tamu->checked_out_at)
+                        @if ($tamu->isSelesai())
                             <span class="tamu-badge selesai"><i class="fas fa-circle"></i> Selesai</span>
                         @else
                             <span class="tamu-badge disetujui" title="Disetujui — tamu dapat berkunjung"><i class="fas fa-circle"></i> Disetujui</span>
@@ -1151,7 +1103,7 @@
                             @if ($tamu->status_verifikasi === \App\Models\Tamu::STATUS_DITOLAK)
                                 Dibatalkan oleh {{ $tamu->verifier_role_label }} atasnama <strong>{{ $tamu->verifier_name }}</strong>
                             @else
-                                Sudah diapprove oleh <strong>{{ $tamu->verifier_name }}</strong>
+                                Sudah diizinkan oleh <strong>{{ $tamu->verifier_name }}</strong>
                             @endif
                             pada tanggal {{ $tamu->verified_at->format('Y-m-d') }}
                             jam {{ $tamu->verified_at->format('H.i') }}
@@ -1207,7 +1159,7 @@
             </tr>
             @empty
             <tr>
-                <td colspan="5">
+                <td colspan="7">
                     <div class="tamu-empty">
                         <div class="empty-icon"><i class="fas fa-id-card"></i></div>
                         <h6>Belum ada data tamu</h6>
@@ -1226,13 +1178,12 @@
       seluruh baris hasil filter, bukan 1 halaman)
      ============================================ --}}
 @php
-    /* Status hasil filter daftar dipetakan ke opsi cetak. "Berkunjung"
-       & "Selesai" sama-sama kunjungan disetujui, jadi dibuka dengan
-       opsi "Disetujui / Selesai". */
+    /* Status hasil filter daftar dipetakan ke opsi cetak. "Selesai"
+       sama dengan kunjungan disetujui, jadi dibuka dengan opsi "Disetujui". */
     $printStatus = (string) request('status');
     $printStatus = match (true) {
         in_array($printStatus, ['disetujui', 'menunggu', 'ditolak'], true) => $printStatus,
-        in_array($printStatus, ['berkunjung', 'selesai'], true) => 'disetujui',
+        $printStatus === 'selesai' => 'disetujui',
         default => '',
     };
 
@@ -1796,33 +1747,60 @@
             if (window.AdminSwal) AdminSwal.error('Elemen modal "' + id + '" tidak ditemukan.');
             return;
         }
+        // Modal yang dibuka belakangan selalu tampil di atas modal yang sudah
+        // terbuka (mis. Dokumen Tamu di atas Detail Tamu) — tanpa mengubah
+        // state modal induk di belakangnya.
+        let topZ = 1055;
+        document.querySelectorAll('.tamu-modal-overlay.show').forEach(function (openEl) {
+            if (openEl === el) return;
+            const z = parseInt(window.getComputedStyle(openEl).zIndex, 10) || 0;
+            if (z >= topZ) topZ = z + 10;
+        });
+        el.style.zIndex = String(topZ);
         el.classList.add('show');
         document.body.style.overflow = 'hidden';
     }
     function closeTamuModal(id) {
-        document.getElementById(id).classList.remove('show');
-        document.body.style.overflow = '';
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('show');
+        el.style.zIndex = '';
+        // Scroll halaman tetap terkunci bila masih ada modal lain yang terbuka;
+        // dilepas hanya setelah modal terakhir ditutup.
+        if (!document.querySelector('.tamu-modal-overlay.show')) {
+            document.body.style.overflow = '';
+        }
     }
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-            ['dokumenModal', 'detailModal', 'deleteModal', 'verifikasiModal', 'waKonfirmasiModal', 'addModal', 'editModal'].forEach(function (id) {
-                const el = document.getElementById(id);
-                if (el && el.classList.contains('show')) closeTamuModal(id);
-            });
-        }
+        if (e.key !== 'Escape') return;
+        const terbuka = Array.prototype.slice.call(document.querySelectorAll('.tamu-modal-overlay.show'));
+        if (!terbuka.length) return;
+        // Hanya modal paling atas yang ditutup (Detail tetap terbuka bila
+        // yang ditutup adalah modal Dokumen di atasnya).
+        terbuka.sort(function (a, b) {
+            const za = parseInt(window.getComputedStyle(a).zIndex, 10) || 1055;
+            const zb = parseInt(window.getComputedStyle(b).zIndex, 10) || 1055;
+            return zb - za;
+        });
+        closeTamuModal(terbuka[0].id);
     });
 
     /* ===== Modal Dokumen ===== */
     function openDokumenModal(url, nama) {
-        document.getElementById('dokumenModalUrl').href = url;
-        document.getElementById('dokumenModalName').textContent = nama;
+        const urlEl = document.getElementById('dokumenModalUrl');
+        const nameEl = document.getElementById('dokumenModalName');
+        if (!urlEl || !nameEl) {
+            console.error('[Dokumen] Elemen modal dokumen tidak ditemukan');
+            return;
+        }
+        urlEl.href = url;
+        nameEl.textContent = nama;
         openTamuModal('dokumenModal');
     }    /* ===== Modal Detail =====
        Sumber data: payload $tamuData (satu baris tabel → satu objek).
-       Tabel kini hanya menampilkan Waktu Masuk, Jadwal, Instansi, Status
-       & Aksi — identitas, kontak, tujuan, keperluan & dokumen hidup di
-       sini. No. HP tertaut WhatsApp & email tertaut mailto (sama seperti
-       tampilan lama di tabel). */
+       Tabel menampilkan Instansi, Bidang, Orang, Jumlah, Dokumen, Status &
+       Aksi — identitas, kontak, jadwal masuk, keperluan & dokumen lengkap
+       hidup di sini. No. HP tertaut WhatsApp & email tertaut mailto. */
     var tamuData = @json($tamuData);
     var tamuFullData = @json($tamuFullDataForJs);
 
@@ -1905,10 +1883,10 @@
         if (dokumenWrap) {
             dokumenWrap.hidden = !t.dokumen;
             if (t.dokumen) {
-                var namaSafe = String(t.nama || '-').replace(/'/g, "\\'");
-                var dokumenUrl = String(t.dokumen).replace(/'/g, "\\'");
                 body.querySelector('[data-role="dokumen"]').innerHTML =
-                    '<a href="javascript:void(0)" onclick="openDokumenModal(\'' + dokumenUrl + '\', \'' + namaSafe + '\')" class="dtm-doc-btn" title="Buka / unduh dokumen (tab baru)">'
+                    '<a href="javascript:void(0)" data-dokumen-url="' + escAttr(t.dokumen)
+                    + '" data-dokumen-nama="' + escAttr(String(t.nama || '-'))
+                    + '" onclick="openDokumenModal(this.dataset.dokumenUrl, this.dataset.dokumenNama)" class="dtm-doc-btn" title="Buka / unduh dokumen (tab baru)">'
                     + '<i class="fas fa-paperclip"></i> Buka / Unduh Dokumen</a>';
             }
         }
@@ -1923,7 +1901,7 @@
         var card = document.querySelector('#detailModalBody [data-role="status-card"]');
         if (!card || !t) return;
 
-        var labelMap = { menunggu: 'Menunggu', disetujui: 'Disetujui', ditolak: 'Ditolak' };
+        var labelMap = { menunggu: 'Menunggu', disetujui: 'Disetujui', ditolak: 'Ditolak', selesai: 'Selesai' };
         var status = labelMap[t.verifikasi] ? t.verifikasi : 'menunggu';
 
         var badge = card.querySelector('[data-role="status-badge"]');
