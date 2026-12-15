@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Tamu;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -31,7 +32,27 @@ class TamuDocumentController extends Controller
     }
 
     /**
+     * Dokumen untuk halaman Kunjungan Tamu Portal Karyawan — hanya
+     * pemilik kunjungan (orang_ditemui_user_id) yang boleh membuka.
+     */
+    public function dokumenKaryawan(Request $request, Tamu $tamu): StreamedResponse
+    {
+        $user = $request->user();
+
+        abort_unless(
+            $user !== null
+                && $tamu->orang_ditemui_user_id !== null
+                && (int) $tamu->orang_ditemui_user_id === (int) $user->id,
+            403,
+            'Anda tidak berwenang mengakses dokumen tamu ini.'
+        );
+
+        return $this->dokumen($tamu);
+    }
+
+    /**
      * Stream file dari disk 'private' dengan header keamanan.
+     * PDF/gambar ditampilkan inline; tipe lain (ZIP/RAR/dll.) diunduh.
      */
     private function serve(string $path): StreamedResponse
     {
@@ -40,9 +61,20 @@ class TamuDocumentController extends Controller
         /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
         $disk = Storage::disk('private');
 
-        return $disk->response($path, null, [
+        $filename = basename($path);
+        $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        $inline = in_array($extension, ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp'], true);
+
+        $response = $disk->response($path, $filename, [
             'Cache-Control' => 'private, no-store, max-age=0',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+
+        $response->headers->set(
+            'Content-Disposition',
+            ($inline ? 'inline' : 'attachment') . '; filename="' . addslashes($filename) . '"'
+        );
+
+        return $response;
     }
 }

@@ -152,7 +152,8 @@
         width: 100%;
         border-collapse: collapse;
         font-size: 0.82rem;
-        min-width: 1120px;
+        min-width: 900px;
+        table-layout: fixed;
     }
     .kt-table thead th {
         text-align: left;
@@ -161,16 +162,20 @@
         text-transform: uppercase;
         letter-spacing: 0.5px;
         color: var(--kry-muted);
-        padding: 0.8rem 1rem;
+        padding: 0.75rem 0.9rem;
         border-bottom: 1px solid var(--kry-line);
         background: var(--kry-bg);
-        white-space: nowrap;
+        white-space: normal;
+        line-height: 1.35;
     }
+    .kt-table thead th.text-center { text-align: center; }
     .kt-table tbody td {
-        padding: 0.85rem 1rem;
+        padding: 0.75rem 0.9rem;
         border-bottom: 1px solid var(--kry-line);
-        vertical-align: top;
+        vertical-align: middle;
+        overflow-wrap: anywhere;
     }
+    .kt-table tbody td.text-center { text-align: center; }
     .kt-table tbody tr:last-child td { border-bottom: none; }
     .kt-table tbody tr:hover { background: rgba(0, 0, 0, 0.015); }
     html.theme-dark .kt-table tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
@@ -271,7 +276,7 @@
     .kt-empty p { font-size: 0.8rem; margin: 0; max-width: 420px; margin-inline: auto; }
 
     /* Kolom aksi — tombol hanya saat status "Menunggu" */
-    .kt-aksi { min-width: 190px; }
+    .kt-aksi { min-width: 0; }
     .kt-aksi-btns { display: flex; justify-content: center; gap: 0.4rem; flex-wrap: wrap; }
     .kt-act-btn {
         display: inline-flex;
@@ -307,6 +312,129 @@
     .kt-verify-log.approved i { color: #16a34a; }
     .kt-verify-log.cancelled i { color: #dc2626; }
     .kt-verify-log strong { color: var(--kry-teal-deep); font-weight: 700; }
+
+    /* Kolom ringkas tabel kunjungan (6 kolom) */
+    .kt-table th.col-nama     { width: 20%; }
+    .kt-table th.col-instansi { width: 17%; }
+    .kt-table th.col-jumlah   { width: 11%; }
+    .kt-table th.col-bidang   { width: 17%; }
+    .kt-table th.col-status   { width: 13%; }
+    .kt-table th.col-aksi     { width: 22%; }
+    .kt-table td.col-nama .kt-guest-name { display: block; }
+    .kt-table .kt-cell-empty { color: var(--kry-muted); }
+
+    .kt-wa-link { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 600; white-space: nowrap; }
+
+    /* Tombol Detail (ikon mata) + aksi baris */
+    .kt-detail-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: none;
+        background: #eff6ff;
+        color: #2563eb;
+        font-size: 0.78rem;
+        cursor: pointer;
+        transition: background 0.15s ease;
+    }
+    .kt-detail-btn:hover { background: #dbeafe; }
+    html.theme-dark .kt-detail-btn { background: rgba(37, 99, 235, 0.2); color: #93c5fd; }
+
+    /* ===== Modal (pola sama dengan modal admin) ===== */
+    .tamu-modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.55);
+        backdrop-filter: blur(2px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 1055;
+        padding: 1.25rem;
+    }
+    .tamu-modal-overlay.show { display: flex; }
+    .tamu-modal {
+        background: var(--kry-card, #fff);
+        border-radius: 16px;
+        width: 100%;
+        max-width: 460px;
+        max-height: 90vh;
+        overflow-y: auto;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        animation: ktModalIn 0.2s ease both;
+    }
+    .tamu-modal.modal-lg { max-width: 620px; }
+    @keyframes ktModalIn {
+        from { opacity: 0; transform: translateY(14px) scale(0.98); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .tamu-modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid var(--kry-line);
+    }
+    .tamu-modal-header h6 {
+        font-weight: 700;
+        font-size: 0.92rem;
+        color: var(--kry-teal-deep);
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .tamu-modal-close {
+        background: #f1f5f9;
+        border: none;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        color: #64748b;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.15s ease;
+    }
+    .tamu-modal-close:hover { background: #e2e8f0; color: #dc2626; }
+    .tamu-modal-body { padding: 1.25rem; }
+
+    /* Detail rows modal Detail Tamu */
+    .detail-list { display: grid; gap: 0; }
+    .detail-row {
+        display: grid;
+        grid-template-columns: 140px 1fr;
+        gap: 0.75rem;
+        padding: 0.55rem 0;
+        border-bottom: 1px dashed var(--kry-line);
+        font-size: 0.83rem;
+    }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-row dt { color: var(--kry-muted); font-weight: 600; }
+    .detail-row dd { margin: 0; color: var(--kry-text, inherit); font-weight: 500; word-break: break-word; }
+    .wa-chat-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        color: #16a34a;
+        font-weight: 600;
+        text-decoration: none;
+    }
+    .wa-chat-link:hover { color: #128a3e; text-decoration: underline; }
+    .mailto-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        color: #2563eb;
+        text-decoration: none;
+        word-break: break-all;
+    }
+    .mailto-link:hover { color: #1d4ed8; text-decoration: underline; }
+    .tamu-modal-body .btn-corp { text-decoration: none; }
 </style>
 @endpush
 
@@ -417,77 +545,23 @@
         <table class="kt-table">
             <thead>
                 <tr>
-                    <th>Jadwal Kunjungan</th>
-                    <th>Identitas Tamu</th>
-                    <th>Instansi</th>
-                    <th>Tujuan / Keperluan</th>
-                    <th class="text-center">Dokumen</th>
-                    <th class="text-center">Status</th>
-                    <th class="text-center">Aksi / Log Verifikasi</th>
+                    <th class="col-nama">Nama Tamu</th>
+                    <th class="col-instansi">Instansi</th>
+                    <th class="col-jumlah text-center">Jumlah Tamu</th>
+                    <th class="col-bidang">Jabatan</th>
+                    <th class="col-status text-center">Status</th>
+                    <th class="col-aksi text-center">Aksi / Log Verifikasi</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse ($tamus as $tamu)
                 <tr>
-                    <td>
-                        <span class="kt-jadwal-chip">
-                            <i class="fas fa-calendar-check"></i>
-                            {{ $tamu->tanggal_kunjungan?->format('Y-m-d') ?? '—' }}
-                            @if ($tamu->tanggal_kunjungan)
-                                · {{ $tamu->tanggal_kunjungan->format('H:i') }}
-                            @endif
-                        </span>
-                        <div class="kt-guest-meta" title="Waktu pendaftaran">
-                            <i class="fas fa-clock"></i> didaftarkan
-                            {{ $tamu->created_at->format('Y-m-d') }} {{ $tamu->created_at->format('H:i') }}
-                        </div>
-                    </td>
-                    <td>
-                        <div class="kt-guest-name">{{ $tamu->nama }}</div>
-                        <div class="kt-guest-meta">NIK {{ $tamu->nik }} · {{ $tamu->jumlah_tamu }} orang</div>
-                        <div class="kt-guest-meta">
-                            <a href="{{ $tamu->wa_chat_url }}" target="_blank" rel="noopener" class="kt-wa-link"
-                               title="Chat WhatsApp ke {{ $tamu->no_hp }}">
-                                <i class="fab fa-whatsapp"></i> {{ $tamu->no_hp }}
-                            </a>
-                        </div>
-                        @if ($tamu->email)
-                            <div class="kt-guest-meta">
-                                <a href="{{ $tamu->mailto_url }}" title="Kirim email ke {{ $tamu->email }}">
-                                    <i class="fas fa-envelope"></i> {{ $tamu->email }}
-                                </a>
-                            </div>
-                        @endif
+                    <td class="col-nama">
+                        <span class="kt-guest-name">{{ $tamu->nama }}</span>
                     </td>
                     <td>{{ $tamu->instansi ?? '—' }}</td>
-                    <td>
-                        <div class="kt-tujuan-line" title="Bidang yang ditemui">
-                            <i class="fas fa-sitemap"></i><span>{{ $tamu->tujuan_ditemui }}</span>
-                        </div>
-                        @if ($tamu->jabatan_ditemui)
-                            <div class="kt-tujuan-line" title="Jabatan yang ditemui">
-                                <i class="fas fa-id-badge"></i><span>{{ $tamu->jabatan_ditemui }}</span>
-                            </div>
-                        @endif
-                        @if ($tamu->orang_ditemui)
-                            <div class="kt-tujuan-line" title="Orang yang ditemui">
-                                <i class="fas fa-user-tie"></i><span>{{ $tamu->orang_ditemui }}</span>
-                            </div>
-                        @endif
-                        <span class="kt-keperluan" title="{{ $tamu->keperluan }}">
-                            <i class="fas fa-comment-dots"></i> {{ $tamu->keperluan }}
-                        </span>
-                    </td>
-                    <td class="text-center">
-                        @if ($tamu->hasDokumen())
-                            <a href="{{ $tamu->dokumen_zip_url_karyawan }}" target="_blank" rel="noopener"
-                               class="kt-doc-chip" title="Buka / unduh dokumen pendukung {{ $tamu->nama }}">
-                                <i class="fas fa-paperclip"></i> Dokumen
-                            </a>
-                        @else
-                            <span class="kt-doc-empty" title="Tidak ada lampiran"><i class="fas fa-paperclip"></i></span>
-                        @endif
-                    </td>
+                    <td class="text-center">{{ $tamu->jumlah_tamu }} orang</td>
+                    <td>{{ $tamu->jabatan_ditemui ?? '—' }}</td>
                     <td class="text-center">
                         @if ($tamu->status_verifikasi === \App\Models\Tamu::STATUS_DITOLAK)
                             <span class="kt-badge ditolak" title="Kunjungan ditolak"><i class="fas fa-circle"></i> Ditolak</span>
@@ -520,6 +594,10 @@
                              perubahan status terakhir.
                              ====================================== --}}
                         <div class="kt-aksi-btns">
+                            <button type="button" class="kt-detail-btn" title="Detail Tamu"
+                                    onclick="openDetailModal({{ $tamu->id }})">
+                                <i class="fas fa-eye"></i>
+                            </button>
                         @if ($tamu->status_verifikasi === \App\Models\Tamu::STATUS_MENUNGGU)
                                 <form method="POST" action="{{ route('karyawan.kunjungan-tamu.verifikasi', $tamu) }}"
                                       data-swal-confirm="Setujui kunjungan {{ $tamu->nama }} pada {{ $tamu->tanggal_kunjungan?->translatedFormat('d F Y H:i') }}?"
@@ -604,7 +682,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="7">
+                    <td colspan="6">
                         <div class="kt-empty">
                             <div class="empty-icon"><i class="fas fa-door-open"></i></div>
                             <h6>Belum ada kunjungan tamu untuk Anda</h6>
@@ -643,4 +721,191 @@
     </div>
     @endif
 
+    {{-- ============================================
+         MODAL: DOKUMEN TAMU (link unduh privat)
+         ============================================ --}}
+    <div class="tamu-modal-overlay" id="dokumenModal" onclick="if(event.target===this) closeTamuModal('dokumenModal')">
+        <div class="tamu-modal">
+            <div class="tamu-modal-header">
+                <h6><i class="fas fa-file-shield" style="color: var(--kry-teal);"></i> Dokumen Tamu — <span id="dokumenModalName"></span></h6>
+                <button type="button" class="tamu-modal-close" onclick="closeTamuModal('dokumenModal')"><i class="fas fa-xmark"></i></button>
+            </div>
+            <div class="tamu-modal-body" style="text-align:center;">
+                <p style="font-size:0.82rem; color:var(--kry-muted); margin:0 0 1rem;">
+                    Dokumen pendukung tamu (arsip KTP, surat permohonan, dll.) tersimpan privat.
+                    Berkas ZIP/RAR akan terunduh; PDF/gambar tampil di tab baru.
+                </p>
+                <a id="dokumenModalUrl" href="#" target="_blank" rel="noopener" class="btn-corp btn-corp-primary">
+                    <i class="fas fa-download me-1"></i> Buka / Unduh Dokumen
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {{-- ============================================
+         MODAL: DETAIL TAMU — parsial bersama (shell, diisi JS openDetailModal)
+         ============================================ --}}
+    @include('admin.tamu.detail-tamu-modal', [
+        'tamu'        => null,
+        'accentColor' => 'var(--kry-teal)',
+    ])
+
 @endsection
+
+@push('scripts')
+<script>
+    /* ===== Buka/tutup modal generik (z-index bertingkat) ===== */
+    function openTamuModal(id) {
+        const el = document.getElementById(id);
+        if (!el) {
+            console.error('[Modal] Elemen tidak ditemukan:', id);
+            return;
+        }
+        // Modal yang dibuka belakangan tampil di atas modal yang sudah terbuka
+        // (mis. Dokumen Tamu di atas Detail Tamu).
+        let topZ = 1055;
+        document.querySelectorAll('.tamu-modal-overlay.show').forEach(function (openEl) {
+            if (openEl === el) return;
+            const z = parseInt(window.getComputedStyle(openEl).zIndex, 10) || 0;
+            if (z >= topZ) topZ = z + 10;
+        });
+        el.style.zIndex = String(topZ);
+        el.classList.add('show');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeTamuModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('show');
+        el.style.zIndex = '';
+        if (!document.querySelector('.tamu-modal-overlay.show')) {
+            document.body.style.overflow = '';
+        }
+    }
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        const terbuka = Array.prototype.slice.call(document.querySelectorAll('.tamu-modal-overlay.show'));
+        if (!terbuka.length) return;
+        terbuka.sort(function (a, b) {
+            const za = parseInt(window.getComputedStyle(a).zIndex, 10) || 1055;
+            const zb = parseInt(window.getComputedStyle(b).zIndex, 10) || 1055;
+            return zb - za;
+        });
+        closeTamuModal(terbuka[0].id);
+    });
+
+    /* ===== Modal Dokumen ===== */
+    function openDokumenModal(url, nama) {
+        const urlEl = document.getElementById('dokumenModalUrl');
+        const nameEl = document.getElementById('dokumenModalName');
+        if (!urlEl || !nameEl) return;
+        urlEl.href = url;
+        nameEl.textContent = nama;
+        openTamuModal('dokumenModal');
+    }
+
+    /* ===== Modal Detail ===== */
+    var tamuData = @json($tamuData);
+
+    function escHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function escAttr(s) { return escHtml(s).replace(/'/g, '&#39;'); }
+
+    /* 08xx… / 8xx… / 62xx… → https://wa.me/62xx… (sama dgn Tamu::wa_number) */
+    function waHref(no) {
+        var d = String(no).replace(/\D/g, '');
+        if (d.charAt(0) === '0') d = '62' + d.substring(1);
+        else if (d.charAt(0) === '8') d = '62' + d;
+        return 'https://wa.me/' + d;
+    }
+
+    function openDetailModal(id) {
+        var t = tamuData[id];
+        if (!t) return;
+
+        var noHp = t.no_hp || t.wa || '';
+        var waHtml = noHp
+            ? '<a href="' + escAttr(waHref(t.wa || noHp)) + '" target="_blank" rel="noopener" class="wa-chat-link" title="Chat WhatsApp ke ' + escAttr(noHp) + ' (terbuka di tab baru)"><i class="fab fa-whatsapp"></i> ' + escHtml(noHp) + '</a>'
+            : null;
+        var emailHtml = t.email
+            ? '<a href="mailto:' + escAttr(t.email) + '" class="mailto-link" title="' + escAttr(t.email) + ' — kirim email"><i class="fas fa-envelope"></i> ' + escHtml(t.email) + '</a>'
+            : null;
+
+        var rows = [
+            ['Nama Lengkap', t.nama || '-'],
+            ['NIK / No. KTP', t.nik || '-'],
+            waHtml    ? ['No. WhatsApp / HP', waHtml, true] : null,
+            emailHtml ? ['Email', emailHtml, true] : null,
+            ['Instansi', t.instansi || '-'],
+            ['Bidang Ditemui', t.tujuan || '-'],
+            t.jabatan ? ['Jabatan Ditemui', t.jabatan] : null,
+            t.orang   ? ['Orang yang Ditemui', t.orang] : null,
+            ['Jumlah Tamu', (t.jumlah || 1) + ' orang'],
+            ['Tanggal Kunjungan', t.tanggal || '-'],
+            ['Waktu Pendaftaran', t.daftar || '-'],
+        ];
+
+        var body = document.getElementById('detailModalBody');
+        if (!body) return;
+
+        var info = body.querySelector('[data-role="info"]');
+        if (info) {
+            var infoHtml = '';
+            rows.forEach(function (row) {
+                if (!row) return;
+                var value = row[2] ? String(row[1]) : escHtml(String(row[1]));
+                infoHtml += '<div class="detail-row"><dt>' + escHtml(row[0]) + '</dt><dd>' + value + '</dd></div>';
+            });
+            info.innerHTML = infoHtml;
+        }
+
+        renderStatusCard(t);
+
+        var keperluanWrap = body.querySelector('[data-role="keperluan-wrap"]');
+        if (keperluanWrap) {
+            keperluanWrap.hidden = !t.keperluan;
+            if (t.keperluan) {
+                body.querySelector('[data-role="keperluan"]').innerHTML =
+                    escHtml(String(t.keperluan)).replace(/\n/g, '<br>');
+            }
+        }
+
+        var dokumenWrap = body.querySelector('[data-role="dokumen-wrap"]');
+        if (dokumenWrap) {
+            dokumenWrap.hidden = !t.dokumen;
+            if (t.dokumen) {
+                body.querySelector('[data-role="dokumen"]').innerHTML =
+                    '<a href="javascript:void(0)" data-dokumen-url="' + escAttr(t.dokumen)
+                    + '" data-dokumen-nama="' + escAttr(String(t.nama || '-'))
+                    + '" onclick="openDokumenModal(this.dataset.dokumenUrl, this.dataset.dokumenNama)" class="dtm-doc-btn" title="Buka / unduh dokumen (tab baru)">'
+                    + '<i class="fas fa-paperclip"></i> Buka / Unduh Dokumen</a>';
+            }
+        }
+
+        openTamuModal('detailModal');
+    }
+
+    function renderStatusCard(t) {
+        var card = document.querySelector('#detailModalBody [data-role="status-card"]');
+        if (!card || !t) return;
+
+        var labelMap = { menunggu: 'Menunggu', disetujui: 'Disetujui', ditolak: 'Ditolak', selesai: 'Selesai' };
+        var status = labelMap[t.verifikasi] ? t.verifikasi : 'menunggu';
+
+        var badge = card.querySelector('[data-role="status-badge"]');
+        if (badge) { badge.className = 'dtm-status-chip ' + status; }
+
+        var label = card.querySelector('[data-role="status-label"]');
+        if (label) { label.textContent = labelMap[status]; }
+
+        var info = card.querySelector('[data-role="status-info"]');
+        if (info) {
+            info.textContent = t.log || 'Belum ada perubahan status — kunjungan menunggu verifikasi.';
+        }
+
+        card.hidden = false;
+    }
+</script>
+@endpush

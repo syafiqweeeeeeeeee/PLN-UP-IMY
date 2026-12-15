@@ -207,6 +207,19 @@ class Tamu extends Model
     }
 
     /**
+     * URL dokumen untuk halaman Kunjungan Tamu Portal Karyawan — route
+     * ini hanya mengizinkan pemilik kunjungan (orang_ditemui_user_id).
+     */
+    public function getDokumenZipUrlKunjunganAttribute(): ?string
+    {
+        if (! $this->dokumen_zip) {
+            return null;
+        }
+
+        return route('karyawan.kunjungan-tamu.dokumen', $this);
+    }
+
+    /**
      * Nomor HP dalam format internasional (awalan 08 -> 62)
      * untuk link click-to-chat WhatsApp.
      */

@@ -187,6 +187,10 @@ Route::middleware(['auth', 'karyawan.access'])->prefix('karyawan')->name('karyaw
     // SATU kali (guard status "menunggu" + scoping nama akun di controller).
     Route::post('/kunjungan-tamu/{tamu}/verifikasi', [\App\Http\Controllers\Karyawan\PortalController::class, 'verifikasi'])
         ->name('kunjungan-tamu.verifikasi');
+    // Dokumen pendukung tamu — hanya untuk tamu yang menunjuk akun ini
+    // sebagai orang yang ditemui (dicek di TamuDocumentController).
+    Route::get('/kunjungan-tamu/{tamu}/dokumen', [\App\Http\Controllers\TamuDocumentController::class, 'dokumenKaryawan'])
+        ->name('kunjungan-tamu.dokumen');
 
     // Profil — satu-satunya bagian yang bisa diubah karyawan
     Route::get('/profil', [\App\Http\Controllers\Karyawan\PortalController::class, 'profil'])->name('profil');
@@ -419,7 +423,6 @@ Route::middleware(['auth', 'admin.access'])->group(function () {
                 // TamuController::jadwal). Gate tamu.view sama dengan index.
                 Route::get('tamu/jadwal', [\App\Http\Controllers\Admin\TamuController::class, 'jadwal'])->name('tamu.jadwal');
 
-                Route::get('tamu/export', [\App\Http\Controllers\Admin\TamuController::class, 'export'])->name('tamu.export');
                 Route::get('tamu/print/{style?}', [\App\Http\Controllers\Admin\TamuController::class, 'print'])->name('tamu.print');
 
                 // HALAMAN DETAIL (tamu/{tamu}/detail) DIHAPUS — seluruh

@@ -185,6 +185,9 @@ class PortalController extends Controller
         // Daftar + filter tanggal/status (TANPA search — fitur pencarian
         // dihapus agar tidak membebani DB dengan LIKE per render).
         $tamus = $scoped()
+            ->with(['verifier' => fn ($verifier) => $verifier
+                ->select('id', 'name', 'role', 'role_id')
+                ->with(['roles:id,name', 'role:id,name,status'])])
             ->tanggalAntara($request->query('dari'), $request->query('sampai'))
             ->status($request->query('status'))
             ->orderByDesc('tanggal_kunjungan')
@@ -192,10 +195,40 @@ class PortalController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        // Payload modal Detail Tamu (bentuk sama dengan payload admin).
+        $tamuData = collect($tamus->items())->map(fn (Tamu $t) => [
+            'id'         => $t->id,
+            'nama'       => $t->nama,
+            'nik'        => $t->nik,
+            'no_hp'      => $t->no_hp,
+            'wa'         => $t->wa_number,
+            'email'      => $t->email,
+            'instansi'   => $t->instansi,
+            'tujuan'     => $t->tujuan_ditemui,
+            'jabatan'    => $t->jabatan_ditemui,
+            'orang'      => $t->orang_ditemui,
+            'keperluan'  => $t->keperluan,
+            'jumlah'     => $t->jumlah_tamu,
+            'tanggal'    => $t->tanggal_kunjungan?->format('Y-m-d H:i'),
+            'daftar'     => $t->created_at->format('Y-m-d H:i'),
+            'verifikasi' => $t->isSelesai() && $t->status_verifikasi === Tamu::STATUS_DISETUJUI
+                ? 'selesai'
+                : $t->status_verifikasi,
+            'dokumen'    => $t->dokumen_zip_url_kunjungan,
+            'log'        => ($t->verified_at && $t->verified_by)
+                ? 'Terakhir diperbarui oleh ' . $t->verifier_name
+                    . ' (' . $t->verifier_role_label . ') pada '
+                    . $t->verified_at->format('Y-m-d')
+                    . ' jam ' . $t->verified_at->format('H.i')
+                    . ' — status verifikasi saat ini ' . $t->verifikasi_label . '.'
+                : 'Belum ada perubahan status — kunjungan menunggu verifikasi.',
+        ])->keyBy('id');
+
         return view('karyawan.kunjungan-tamu', [
-            'user'  => $user,
-            'tamus' => $tamus,
-            'stats' => $stats,
+            'user'     => $user,
+            'tamus'    => $tamus,
+            'stats'    => $stats,
+            'tamuData' => $tamuData,
         ]);
     }
 

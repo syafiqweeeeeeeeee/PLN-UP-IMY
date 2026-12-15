@@ -617,191 +617,6 @@
     .tamu-delete-actions .confirm.setuju-btn { background: #15803d; }
     .tamu-delete-actions .confirm.setuju-btn:hover { background: #166534; }
 
-    /* ---------- Print bar (di bawah tabel) ---------- */
-    .tamu-print-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        flex-wrap: wrap;
-        margin-top: 1.1rem;
-        padding: 0.9rem 1.1rem;
-        background: #fff;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-    }
-
-    .tamu-print-bar .print-info {
-        font-size: 0.78rem;
-        color: #64748b;
-        display: flex;
-        align-items: center;
-        gap: 0.45rem;
-    }
-
-    .tamu-print-bar .print-info i { color: var(--pln-blue); }
-
-    .tamu-print-bar .print-buttons { display: flex; gap: 0.6rem; }
-
-    .print-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.6rem;
-        padding: 0.5rem 1rem;
-        border-radius: 10px;
-        text-decoration: none;
-        font-size: 0.8rem;
-        font-family: inherit;
-        cursor: pointer;
-        transition: all 0.15s ease;
-        border: 1px solid transparent;
-    }
-
-    .print-chip span { display: flex; flex-direction: column; line-height: 1.2; }
-    .print-chip small { font-weight: 400; opacity: 0.85; font-size: 0.68rem; }
-
-    .print-chip.excel { background: #e8f5ee; color: #15803d; border-color: #bbe7cc; }
-    .print-chip.excel:hover { background: #d7efdf; }
-
-    .print-chip.pdf { background: #fdeaea; color: #b91c1c; border-color: #f5c6c6; }
-    .print-chip.pdf:hover { background: #fbdcdc; }
-
-    /* Form cetak: dropdown filter status + tombol cetak */
-    .tamu-print-bar .print-form {
-        display: flex;
-        align-items: flex-end;
-        gap: 0.6rem;
-        flex-wrap: wrap;
-    }
-    .print-status-field { display: flex; flex-direction: column; gap: 0.2rem; }
-    .print-status-field label {
-        font-size: 0.65rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: #64748b;
-    }
-    /* Custom dropdown filter status — menghindari <select> native
-       (menu OS biru/kaku) dan selaras dengan komponen modal/datepicker. */
-    .print-status-dd { position: relative; }
-    .print-status-trigger {
-        width: 100%;
-        min-width: 220px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-        padding: 0.62rem 1rem;
-        background: #fff;
-        border: 1px solid #e5e7eb;
-        border-radius: 12px;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-        font-family: inherit;
-        font-size: 0.875rem;
-        font-weight: 500;
-        color: #374151;
-        text-align: left;
-        cursor: pointer;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-    .print-status-trigger:hover { border-color: #d1d5db; }
-    .print-status-trigger:focus-visible,
-    .print-status-dd.open .print-status-trigger {
-        outline: none;
-        border-color: #06b6d4;
-        box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.14);
-    }
-    .print-status-chevron {
-        width: 1rem;
-        height: 1rem;
-        flex-shrink: 0;
-        color: #9ca3af;
-        transition: transform 0.18s ease, color 0.18s ease;
-    }
-    .print-status-dd.open .print-status-chevron {
-        transform: rotate(180deg);
-        color: #06b6d4;
-    }
-    .print-status-menu {
-        position: absolute;
-        top: calc(100% + 6px);
-        left: 0;
-        right: 0;
-        z-index: 1200;
-        padding: 0.375rem;
-        background: #fff;
-        border: 1px solid #f3f4f6;
-        border-radius: 12px;
-        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
-        opacity: 0;
-        visibility: hidden;
-        transform: translateY(-4px) scale(0.98);
-        transform-origin: top center;
-        pointer-events: none;
-        transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
-    }
-    .print-status-dd.open .print-status-menu {
-        opacity: 1;
-        visibility: visible;
-        transform: translateY(0) scale(1);
-        pointer-events: auto;
-    }
-    .print-status-option {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
-        padding: 0.5rem 0.875rem;
-        border-radius: 8px;
-        font-size: 0.875rem;
-        font-weight: 500;
-        color: #374151;
-        cursor: pointer;
-        transition: background-color 0.14s ease, color 0.14s ease;
-    }
-    .print-status-option:hover,
-    .print-status-option:focus-visible {
-        outline: none;
-        background: #ecfeff;
-        color: #0e7490;
-    }
-    .print-status-option.selected {
-        background: #06b6d4;
-        color: #fff;
-        font-weight: 600;
-    }
-    .print-status-option.selected:hover,
-    .print-status-option.selected:focus-visible {
-        background: #0891b2;
-        color: #fff;
-    }
-    .print-status-option .print-status-check {
-        font-size: 0.7rem;
-        opacity: 0;
-        transition: opacity 0.14s ease;
-    }
-    .print-status-option.selected .print-status-check { opacity: 1; }
-
-    html.theme-dark .print-status-trigger {
-        background: var(--panel);
-        border-color: var(--line);
-        color: var(--ink);
-    }
-    html.theme-dark .print-status-menu {
-        background: var(--panel);
-        border-color: var(--line);
-    }
-    html.theme-dark .print-status-option { color: var(--ink-body); }
-    html.theme-dark .print-status-option:hover,
-    html.theme-dark .print-status-option:focus-visible {
-        background: rgba(6, 182, 212, 0.16);
-        color: #67e8f9;
-    }
-    html.theme-dark .print-status-option.selected {
-        background: #06b6d4;
-        color: #fff;
-    }
-
     /* ============================================================
        CUSTOM DROPDOWN DIVISI + INPUT TANGGAL — modal Tambah/Edit
        Pola & gaya selaras form registrasi publik
@@ -928,8 +743,6 @@
         .tamu-filter-bar { flex-direction: column; align-items: stretch; }
         .tamu-filter-bar .search-wrapper { min-width: 100%; }
         .filter-divider { display: none; }
-        .tamu-print-bar { flex-direction: column; align-items: stretch; }
-        .tamu-print-bar .print-buttons { flex-direction: column; }
     }
 </style>
 @endpush
@@ -1043,9 +856,9 @@
     <table class="tamu-table">
         <thead>
             <tr>
-                <th class="col-instansi">Instansi</th>
-                <th class="col-bidang">Bidang Ditemui</th>
                 <th class="col-orang">Orang yang Ditemui</th>
+                <th class="col-bidang">Bidang Ditemui</th>
+                <th class="col-instansi">Instansi</th>
                 <th class="col-jumlah text-center">Jumlah Tamu</th>
                 <th class="col-dokumen text-center">Dokumen</th>
                 <th class="col-status text-center">Status</th>
@@ -1055,14 +868,14 @@
         <tbody>
             @forelse ($tamus as $tamu)
             <tr data-tamu-id="{{ $tamu->id }}">
-                <td class="tamu-instansi" title="{{ $tamu->instansi }}">
-                    <span class="cell-ellipsis">{{ $tamu->instansi ?: '—' }}</span>
+                <td class="tamu-orang" title="{{ $tamu->orang_ditemui }}">
+                    <span class="cell-ellipsis">{{ $tamu->orang_ditemui ?: '—' }}</span>
                 </td>
                 <td class="tamu-bidang" title="{{ $tamu->tujuan_ditemui }}">
                     <span class="cell-ellipsis">{{ $tamu->tujuan_ditemui ?: '—' }}</span>
                 </td>
-                <td class="tamu-orang" title="{{ $tamu->orang_ditemui }}">
-                    <span class="cell-ellipsis">{{ $tamu->orang_ditemui ?: '—' }}</span>
+                <td class="tamu-instansi" title="{{ $tamu->instansi }}">
+                    <span class="cell-ellipsis">{{ $tamu->instansi ?: '—' }}</span>
                 </td>
                 <td class="text-center">
                     <span class="tamu-jumlah"><i class="fas fa-users"></i>{{ $tamu->jumlah_tamu ?? 0 }} orang</span>
@@ -1170,96 +983,6 @@
             @endforelse
         </tbody>
     </table>
-</div>
-
-{{-- ============================================
-     PRINT BAR — CETAK / EXPORT LAPORAN RESMI
-     (di bawah tabel; filter status dicetak,
-      seluruh baris hasil filter, bukan 1 halaman)
-     ============================================ --}}
-@php
-    /* Status hasil filter daftar dipetakan ke opsi cetak. "Selesai"
-       sama dengan kunjungan disetujui, jadi dibuka dengan opsi "Disetujui". */
-    $printStatus = (string) request('status');
-    $printStatus = match (true) {
-        in_array($printStatus, ['disetujui', 'menunggu', 'ditolak'], true) => $printStatus,
-        $printStatus === 'selesai' => 'disetujui',
-        default => '',
-    };
-
-    $printStatusLabel = match ($printStatus) {
-        'disetujui' => 'Disetujui',
-        'menunggu'  => 'Menunggu Verifikasi',
-        'ditolak'   => 'Ditolak',
-        default     => 'Semua Status',
-    };
-@endphp
-<div class="tamu-print-bar">
-    <div class="print-info">
-        <i class="fas fa-circle-info"></i>
-        Pilih status data, lalu cetak seluruh baris hasil filter (bukan hanya halaman ini).
-    </div>
-    <form class="print-form" method="GET"
-          action="{{ route('admin.tamu.print', ['style' => 'pdf']) }}"
-          target="_blank">
-        {{-- Filter pencarian & tanggal yang aktif ikut dipertahankan. --}}
-        @if (request('q'))<input type="hidden" name="q" value="{{ request('q') }}">@endif
-        @if (request('dari'))<input type="hidden" name="dari" value="{{ request('dari') }}">@endif
-        @if (request('sampai'))<input type="hidden" name="sampai" value="{{ request('sampai') }}">@endif
-
-        <div class="print-status-field">
-            <label id="printStatusLabel">Filter Status</label>
-            <div class="print-status-dd" id="printStatusDropdown">
-                <input type="hidden" name="status" id="printStatus" value="{{ $printStatus }}">
-
-                <button type="button" class="print-status-trigger" id="printStatusTrigger"
-                        aria-haspopup="listbox" aria-expanded="false"
-                        aria-labelledby="printStatusLabel">
-                    <span data-role="print-status-text">{{ $printStatusLabel }}</span>
-                    <svg class="print-status-chevron" viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                              d="M19 9l-7 7-7-7"></path>
-                    </svg>
-                </button>
-
-                <div class="print-status-menu" role="listbox" aria-labelledby="printStatusLabel">
-                    <div class="print-status-option {{ $printStatus === '' ? 'selected' : '' }}"
-                         role="option" tabindex="-1" data-value=""
-                         aria-selected="{{ $printStatus === '' ? 'true' : 'false' }}">
-                        <span>Semua Status</span>
-                        <i class="fas fa-check print-status-check" aria-hidden="true"></i>
-                    </div>
-                    <div class="print-status-option {{ $printStatus === 'disetujui' ? 'selected' : '' }}"
-                         role="option" tabindex="-1" data-value="disetujui"
-                         aria-selected="{{ $printStatus === 'disetujui' ? 'true' : 'false' }}">
-                        <span>Disetujui</span>
-                        <i class="fas fa-check print-status-check" aria-hidden="true"></i>
-                    </div>
-                    <div class="print-status-option {{ $printStatus === 'menunggu' ? 'selected' : '' }}"
-                         role="option" tabindex="-1" data-value="menunggu"
-                         aria-selected="{{ $printStatus === 'menunggu' ? 'true' : 'false' }}">
-                        <span>Menunggu Verifikasi</span>
-                        <i class="fas fa-check print-status-check" aria-hidden="true"></i>
-                    </div>
-                    <div class="print-status-option {{ $printStatus === 'ditolak' ? 'selected' : '' }}"
-                         role="option" tabindex="-1" data-value="ditolak"
-                         aria-selected="{{ $printStatus === 'ditolak' ? 'true' : 'false' }}">
-                        <span>Ditolak</span>
-                        <i class="fas fa-check print-status-check" aria-hidden="true"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <button type="submit" class="print-chip pdf" title="Cetak laporan resmi buku registrasi tamu">
-            <i class="fas fa-file-pdf"></i>
-            <span>
-                <b>Cetak / Export</b>
-                <small>Dokumen resmi siap tanda tangan</small>
-            </span>
-        </button>
-    </form>
 </div>
 
 {{-- ============================================
@@ -2565,85 +2288,6 @@
         if (!tamuFullData) return null;
         return tamuFullData.find(item => item.id === id);
     }
-
-    /* ============================================================
-       CUSTOM DROPDOWN FILTER STATUS CETAK
-       Menggantikan <select> native: popover custom (tidak memunculkan
-       menu biru OS), tutup saat klik di luar / Escape, navigasi
-       keyboard, dan nilai disimpan di hidden input agar form GET tetap
-       mengirim parameter `status`.
-       ============================================================ */
-    (function initPrintStatusDropdown() {
-        const dd = document.getElementById('printStatusDropdown');
-        if (!dd) return;
-
-        const trigger = dd.querySelector('.print-status-trigger');
-        const menu = dd.querySelector('.print-status-menu');
-        const hidden = dd.querySelector('input[name="status"]');
-        const labelText = dd.querySelector('[data-role="print-status-text"]');
-        const options = Array.prototype.slice.call(dd.querySelectorAll('.print-status-option'));
-
-        function setOpen(open) {
-            dd.classList.toggle('open', open);
-            trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
-        }
-
-        function focusOption(index) {
-            if (!options.length) return;
-            options[(index + options.length) % options.length].focus();
-        }
-
-        function select(opt) {
-            if (!opt) return;
-            const value = opt.getAttribute('data-value') || '';
-
-            options.forEach(function (o) {
-                const aktif = o === opt;
-                o.classList.toggle('selected', aktif);
-                o.setAttribute('aria-selected', aktif ? 'true' : 'false');
-            });
-
-            hidden.value = value;
-            labelText.textContent = opt.querySelector('span')?.textContent.trim() || '';
-            setOpen(false);
-            trigger.focus();
-        }
-
-        trigger.addEventListener('click', function (e) {
-            e.stopPropagation();
-            setOpen(!dd.classList.contains('open'));
-        });
-
-        trigger.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') { setOpen(false); return; }
-            if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                if (!dd.classList.contains('open')) setOpen(true);
-                const selected = options.findIndex(function (o) { return o.classList.contains('selected'); });
-                focusOption(selected >= 0 ? selected : 0);
-            }
-        });
-
-        menu.addEventListener('click', function (e) {
-            const opt = e.target.closest('.print-status-option');
-            if (opt) select(opt);
-        });
-
-        options.forEach(function (opt, index) {
-            opt.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(opt); }
-                if (e.key === 'ArrowDown') { e.preventDefault(); focusOption(index + 1); }
-                if (e.key === 'ArrowUp') { e.preventDefault(); focusOption(index - 1); }
-                if (e.key === 'Escape') { e.preventDefault(); setOpen(false); trigger.focus(); }
-                if (e.key === 'Tab') { setOpen(false); }
-            });
-        });
-
-        // Klik di luar dropdown menutup menu dengan transisi CSS.
-        document.addEventListener('click', function (e) {
-            if (!dd.contains(e.target)) setOpen(false);
-        });
-    })();
 
 </script>
 @endpush

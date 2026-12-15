@@ -688,29 +688,6 @@ class AdminTamuTest extends TestCase
             ->assertDontSee('Budi Santoso');
     }
 
-    public function test_export_streams_csv_with_filter(): void
-    {
-        $admin = $this->adminWithPermissions(['tamu.view']);
-        $this->createTamu(['nama' => 'Budi Export']);
-        $this->createTamu([
-            'nama' => 'Ani Tersembunyi',
-            'nik'  => '3201123456780004',
-        ]);
-
-        $response = $this->actingAs($admin)
-            ->get(route('admin.tamu.export', ['q' => 'Budi Export']))
-            ->assertOk();
-
-        $this->assertStringContainsString(
-            'text/csv',
-            (string) $response->headers->get('Content-Type')
-        );
-
-        $content = $response->streamedContent();
-        $this->assertStringContainsString('Budi Export', $content);
-        $this->assertStringNotContainsString('Ani Tersembunyi', $content);
-    }
-
     /* =========================================================
        PRINT — CETAK EXCEL / PDF (di bawah tabel)
        ========================================================= */

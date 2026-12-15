@@ -24,7 +24,6 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * checkin()  : tandai tamu tiba di front office (isi checked_in_at) —
  *              prasyarat check-out agar status "Berkunjung" valid.
  * destroy()  : hapus data tamu beserta file dokumennya.
- * export()   : unduh CSV sesuai filter yang sedang aktif.
  * print()    : halaman cetak resmi "Laporan Buku Registrasi Tamu" (kop
  *              surat, tabel 8 kolom, blok tanda tangan) via dialog print
  *              browser — mengikuti filter aktif, mengabaikan pagination.
@@ -668,63 +667,4 @@ class TamuController extends Controller
         ]);
     }
 
-    /**
-     * Export CSV (dapat dibuka Excel) sesuai filter aktif —
-     * streaming agar hemat memori untuk data besar.
-     */
-    public function export(Request $request): StreamedResponse
-    {
-        $filename = 'data-tamu-' . now()->format('Ymd-His') . '.csv';
-
-        $query = $this->filteredQuery($request);
-
-        ActivityLogger::log('export', null, [
-            'module' => 'tamu',
-            'description' => 'mengekspor data tamu ke CSV',
-        ]);
-
-        return response()->streamDownload(function () use ($query) {
-            $out = fopen('php://output', 'w');
-
-            // BOM UTF-8 agar Excel membaca karakter dengan benar
-            fwrite($out, "\xEF\xBB\xBF");
-
-            fputcsv($out, [
-                'No', 'Waktu Daftar', 'Tanggal Kunjungan', 'Nama', 'NIK', 'No. HP', 'Email',
-                'Instansi', 'Tujuan Ditemui', 'Jumlah Tamu', 'Keperluan',
-                'Check-In', 'Check-Out', 'Status',
-            ]);
-
-            $query->chunk(500, function ($rows) use ($out) {
-                $i = 0;
-                foreach ($rows as $t) {
-                    fputcsv($out, [
-                        ++$i,
-                        $t->created_at?->format('Y-m-d H:i'),
-                        $t->tanggal_kunjungan?->format('Y-m-d H:i'),
-                        $t->nama,
-                        $t->nik,
-                        $t->no_hp,
-                        $t->email,
-                        $t->instansi,
-                        $t->tujuan_ditemui,
-                        $t->jumlah_tamu,
-                        $t->keperluan,
-                        $t->checked_in_at?->format('Y-m-d H:i'),
-                        $t->checked_out_at?->format('Y-m-d H:i'),
-                        match (true) {
-                            $t->status_verifikasi === Tamu::STATUS_DITOLAK => 'Ditolak',
-                            $t->status_verifikasi === Tamu::STATUS_MENUNGGU => 'Menunggu',
-                            $t->isSelesai() => 'Selesai',
-                            default => 'Disetujui',
-                        },
-                    ]);
-                }
-            });
-
-            fclose($out);
-        }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-        ]);
-    }
 }

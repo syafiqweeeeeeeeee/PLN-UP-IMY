@@ -557,6 +557,20 @@ class User extends Authenticatable
     }
 
     /**
+     * Ambil model Role dari relasi `role` secara aman. Kolom legacy
+     * users.role (string) menaungi relasi dengan nama yang sama, jadi
+     * akses properti $this->role bisa mengembalikan string, bukan model.
+     */
+    private function relatedRole(): ?Role
+    {
+        $role = $this->relationLoaded('role')
+            ? $this->getRelationValue('role')
+            : $this->role()->first();
+
+        return $role instanceof Role ? $role : null;
+    }
+
+    /**
      * Data kepegawaian milik akun ini (tabel employee_profiles, 1:1).
      * Menyatu dengan master karyawans via soft-link karyawan_id —
      * diisi/mutakhirkan lewat tombol "Edit Detail / Lengkapi Data"
@@ -673,7 +687,7 @@ class User extends Authenticatable
             : $this->roles()->pluck('roles.name');
 
         if ($this->role_id) {
-            $role = $this->relationLoaded('role') ? $this->role : $this->role()->first();
+            $role = $this->relatedRole();
 
             if ($role !== null && ! $role->isInactive()) {
                 $names->push($role->name);
@@ -1014,7 +1028,7 @@ class User extends Authenticatable
         // Fallback kompatibilitas: akun lama yang dibuat lewat UI hanya punya
         // kolom users.role_id tanpa baris pivot role_user.
         if ($state['rolesEmpty'] && $this->role_id) {
-            $role = $this->relationLoaded('role') ? $this->role : $this->role()->first();
+            $role = $this->relatedRole();
 
             return $role !== null
                 && ! $role->isInactive()
