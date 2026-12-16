@@ -91,6 +91,9 @@ class AnnouncementController extends Controller
     {
         Gate::authorize('announcements.view');
 
+        // Guard data-level: pengumuman bidang lain → 403 (bukan 404).
+        $this->authorizeAnnouncementAccess($announcement);
+
         return view('karyawan.announcements.show', compact('announcement'));
     }
 

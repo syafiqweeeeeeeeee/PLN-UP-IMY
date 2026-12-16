@@ -47,5 +47,32 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Catat setiap penolakan otorisasi (403) ke aktivitas keamanan.
+        $logForbidden = static function (\Illuminate\Http\Request $request, string $reason = ''): void {
+            try {
+                \App\Services\ActivityLogger::log('access_denied', auth()->user(), [
+                    'module'      => 'keamanan',
+                    'description' => 'Akses ditolak (403) pada ' . $request->method() . ' /' . ltrim($request->path(), '/')
+                        . ($reason !== '' ? ' — ' . \Illuminate\Support\Str::limit($reason, 200) : ''),
+                    'method' => $request->method(),
+                    'path'   => ltrim($request->path(), '/'),
+                ]);
+            } catch (\Throwable) {
+                // Logging tidak boleh mengganggu render halaman 403.
+            }
+        };
+
+        $exceptions->render(function (\Illuminate\Auth\Access\AuthorizationException $e, \Illuminate\Http\Request $request) use ($logForbidden) {
+            $logForbidden($request, $e->getMessage());
+
+            return null;
+        });
+
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e, \Illuminate\Http\Request $request) use ($logForbidden) {
+            if ($e->getStatusCode() === 403) {
+                $logForbidden($request, $e->getMessage());
+            }
+
+            return null;
+        });
     })->create();

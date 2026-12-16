@@ -56,7 +56,7 @@ class TamuCheckInOutTest extends TestCase
     /** Kunjungan berstatus disetujui (sudah lewat verifikasi admin). */
     private function kunjungan(array $overrides = []): Tamu
     {
-        return Tamu::create(array_merge([
+        return Tamu::forceCreate(array_merge([
             'nik'               => '3201123456780901',
             'nama'              => 'Tamu Alur Check-Out',
             'no_hp'             => '081234567890',

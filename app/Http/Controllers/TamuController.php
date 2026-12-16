@@ -398,7 +398,7 @@ class TamuController extends Controller
         /* =========================================================
            3. INSERT DATA — gabungkan tanggal + jam menjadi datetime
            ========================================================= */
-        Tamu::create([
+        $tamu = Tamu::create([
             'nik'            => $validated['nik'],
             'nama'           => $validated['nama'],
             'instansi'       => $validated['instansi'],
@@ -408,16 +408,20 @@ class TamuController extends Controller
             'tujuan_ditemui' => $validated['tujuan_ditemui'],
             'jabatan_ditemui' => $validated['jabatan_ditemui'],
             'orang_ditemui'  => $validated['orang_ditemui'],
-            // Tautkan ke akun (bukan hanya nama) agar otorisasi portal
-            // karyawan tidak bisa dibajak lewat perubahan nama profil.
-            'orang_ditemui_user_id' => Tamu::resolveOrangDitemuiUserId(
-                $validated['orang_ditemui'],
-                $request->input('orang_ditemui_id')
-            ),
             'jumlah_tamu'    => $validated['jumlah_tamu'],
             'tanggal_kunjungan' => $validated['tanggal_kunjungan'] . ' ' . $validated['jam_kunjungan'],
             'keperluan'      => $validated['keperluan'],
         ]);
+
+        // Tautkan ke akun (bukan hanya nama) agar otorisasi portal
+        // karyawan tidak bisa dibajak lewat perubahan nama profil.
+        // Field ini di luar $fillable sehingga diisi eksplisit via forceFill.
+        $tamu->forceFill([
+            'orang_ditemui_user_id' => Tamu::resolveOrangDitemuiUserId(
+                $validated['orang_ditemui'],
+                $request->input('orang_ditemui_id')
+            ),
+        ])->save();
 
         return redirect()
             ->route('layanan.registrasi-tamu')

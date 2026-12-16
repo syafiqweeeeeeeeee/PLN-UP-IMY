@@ -63,7 +63,7 @@ class AdminTamuTest extends TestCase
 
     private function createTamu(array $overrides = []): Tamu
     {
-        return Tamu::create(array_merge([
+        return Tamu::forceCreate(array_merge([
             'nik'            => '3201123456780001',
             'nama'           => 'Budi Santoso',
             'no_hp'          => '081234567890',
@@ -167,6 +167,50 @@ class AdminTamuTest extends TestCase
         $this->actingAs($admin)
             ->post(route('admin.tamu.store'), $this->validPayload(['nik' => '3201123456780001']))
             ->assertSessionHasErrors(['nik']);
+    }
+
+    public function test_store_rejects_nama_with_symbols_selaras_form_publik(): void
+    {
+        $admin = $this->adminWithPermissions(['tamu.view', 'tamu.create']);
+
+        $this->actingAs($admin)
+            ->post(route('admin.tamu.store'), $this->validPayload(['nama' => 'Nama@#$']))
+            ->assertSessionHasErrors(['nama']);
+    }
+
+    public function test_store_rejects_jabatan_bukan_master_selaras_form_publik(): void
+    {
+        $admin = $this->adminWithPermissions(['tamu.view', 'tamu.create']);
+
+        $this->actingAs($admin)
+            ->post(route('admin.tamu.store'), $this->validPayload([
+                'jabatan_ditemui' => 'JABATAN TIDAK ADA',
+                'tujuan_ditemui'  => 'Divisi IT',
+            ]))
+            ->assertSessionHasErrors(['jabatan_ditemui']);
+    }
+
+    public function test_mass_assignment_tidak_dapat_mengisi_field_status_tamu(): void
+    {
+        $tamu = Tamu::create([
+            'nik'               => '3201999000000999',
+            'nama'              => 'Tamu Mass Assignment',
+            'instansi'          => 'PT Uji',
+            'no_hp'             => '08123456789',
+            'email'             => 'tamu@example.test',
+            'tujuan_ditemui'    => 'Divisi IT',
+            'jumlah_tamu'       => 1,
+            'tanggal_kunjungan' => now()->addDay(),
+            'keperluan'         => 'Uji fillable.',
+            'status_verifikasi' => Tamu::STATUS_DISETUJUI,
+            'checked_in_at'     => now(),
+            'orang_ditemui_user_id' => 999999,
+        ]);
+
+        $fresh = $tamu->fresh();
+        $this->assertNotSame(Tamu::STATUS_DISETUJUI, $fresh->status_verifikasi);
+        $this->assertNull($fresh->checked_in_at);
+        $this->assertNull($fresh->orang_ditemui_user_id);
     }
 
     /* =========================================================

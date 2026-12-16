@@ -830,12 +830,47 @@ class RbacDelegasiTest extends TestCase
 
         $admin = $this->adminBidang('operasi');
 
+        $this->actingAs($admin)->get(route('admin.announcements.show', $foreign))->assertForbidden();
         $this->actingAs($admin)->get(route('admin.announcements.edit', $foreign))->assertForbidden();
         $this->actingAs($admin)->put(route('admin.announcements.update', $foreign), ['title' => 'Diretas', 'category' => 'umum', 'excerpt' => 'e'])->assertForbidden();
         $this->actingAs($admin)->delete(route('admin.announcements.destroy', $foreign))->assertForbidden();
         $this->actingAs($admin)->post(route('admin.announcements.publish', $foreign))->assertForbidden();
 
         $this->assertSame('Pengumuman PML', $foreign->fresh()->title);
+    }
+
+    public function test_karyawan_announcement_show_menolak_pengumuman_bidang_lain(): void
+    {
+        $ops = Department::byCode('operasi')?->id ?? Department::create([
+            'code' => 'operasi', 'name' => 'Operasi', 'is_active' => true,
+        ])->id;
+        $pml = Department::byCode('pemeliharaan')?->id ?? Department::create([
+            'code' => 'pemeliharaan', 'name' => 'Pemeliharaan', 'is_active' => true,
+        ])->id;
+
+        $own = Announcement::create([
+            'title' => 'Pengumuman Ops Karyawan', 'slug' => 'pg-ops-karyawan', 'category' => 'umum',
+            'excerpt' => 'e', 'department_id' => $ops, 'is_published' => true,
+        ]);
+        $foreign = Announcement::create([
+            'title' => 'Pengumuman PML Karyawan', 'slug' => 'pg-pml-karyawan', 'category' => 'umum',
+            'excerpt' => 'e', 'department_id' => $pml, 'is_published' => true,
+        ]);
+        $global = Announcement::create([
+            'title' => 'Pengumuman Global Karyawan', 'slug' => 'pg-global-karyawan', 'category' => 'umum',
+            'excerpt' => 'e', 'department_id' => null, 'is_published' => true,
+        ]);
+
+        $user = $this->karyawanWithHierarchy('operasi', 'staf');
+        $perm = \App\Models\Permission::firstOrCreate(
+            ['name' => 'announcements.view'],
+            ['display_name' => 'Lihat Pengumuman', 'module' => 'Test']
+        );
+        Role::where('name', 'Karyawan')->firstOrFail()->permissions()->syncWithoutDetaching([$perm->id]);
+
+        $this->actingAs($user)->get(route('karyawan.announcements.show', $foreign))->assertForbidden();
+        $this->actingAs($user)->get(route('karyawan.announcements.show', $own))->assertOk();
+        $this->actingAs($user)->get(route('karyawan.announcements.show', $global))->assertOk();
     }
 
     public function test_super_admin_can_assign_owner_department_on_create(): void

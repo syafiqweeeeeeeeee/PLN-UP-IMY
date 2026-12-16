@@ -232,7 +232,7 @@ class TamuTest extends TestCase
 
     public function test_store_rejects_duplicate_nik(): void
     {
-        Tamu::create([
+        Tamu::forceCreate([
             'nik'            => '3201123456780001',
             'nama'           => 'Lama',
             'no_hp'          => '08111',
@@ -451,7 +451,7 @@ class TamuTest extends TestCase
     {
         $tanggal = $this->hariKerja(3);
 
-        Tamu::create([
+        Tamu::forceCreate([
             'nik'               => '3201999000000099',
             'nama'              => 'Tamu Terdahulu',
             'no_hp'             => '081200000001',

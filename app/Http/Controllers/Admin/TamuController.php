@@ -203,7 +203,7 @@ class TamuController extends Controller
     {
         $validated = $request->validate([
             'nik' => ['required', 'digits:16', 'unique:tamus,nik'],
-            'nama' => ['required', 'string', 'max:150'],
+            'nama' => ['required', 'string', 'max:150', "regex:/^[A-Za-z0-9' \-]+$/"],
             // Selaras form registrasi publik: instansi & email wajib
             'instansi' => ['required', 'string', 'max:150'],
             'no_hp' => ['required', 'string', 'max:25', 'regex:/^[0-9+\-\s()]+$/'],
@@ -212,9 +212,40 @@ class TamuController extends Controller
             // format gabungan — selaras form registrasi publik
             'dokumen' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,zip,rar,jpg,jpeg,png', 'max:10240'],
             'tujuan_ditemui' => ['required', 'string', 'max:150'],
-            // Jabatan orang yang ditemui — opsional (master jabatans);
-            // validasi retak selaras kolom tujuan_ditemui (string)
-            'jabatan_ditemui' => ['nullable', 'string', 'max:150'],
+            // Jabatan orang yang ditemui — opsional, tetapi bila diisi
+            // divalidasi terhadap master jabatan selaras form publik.
+            'jabatan_ditemui' => [
+                'nullable',
+                'string',
+                'max:150',
+                function (string $attribute, mixed $value, \Closure $fail) use ($request) {
+                    if (trim((string) $value) === '') {
+                        return;
+                    }
+
+                    $divisi = trim((string) $request->input('tujuan_ditemui'));
+
+                    if ($divisi === '') {
+                        return;
+                    }
+
+                    $jabatan = \App\Models\Jabatan::query()
+                        ->where('nama', $value)
+                        ->whereHas('bidang', fn ($q) => $q->where('nama', $divisi))
+                        ->first();
+
+                    if ($jabatan === null) {
+                        $fail("Jabatan \"{$value}\" bukan jabatan pada bidang \"{$divisi}\". Silakan pilih ulang bidang dan jabatan yang ditemui.");
+
+                        return;
+                    }
+
+                    if (\App\Models\Jabatan::tamuLevel($jabatan->nama) === null) {
+                        $level = implode(', ', array_values(\App\Models\Jabatan::TAMU_LEVELS));
+                        $fail("Jabatan \"{$value}\" tidak tersedia untuk pendaftaran tamu. Pilih jabatan level {$level}.");
+                    }
+                },
+            ],
             // Nama orang yang ditemui — opsional (teks bebas)
             'orang_ditemui' => ['nullable', 'string', 'max:150'],
             'jumlah_tamu' => ['required', 'integer', 'min:1', 'max:100'],
@@ -229,6 +260,7 @@ class TamuController extends Controller
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'no_hp.regex' => 'Format No. WhatsApp / HP tidak valid.',
+            'nama.regex' => "Nama lengkap hanya boleh berisi huruf, angka, spasi, tanda strip (-), dan tanda petik ('). Karakter simbol lainnya tidak diperbolehkan.",
             'dokumen.mimes' => 'Dokumen harus berformat PDF, DOC, DOCX, XLS, XLSX, ZIP, RAR, JPG, JPEG, atau PNG.',
             'dokumen.max' => 'Ukuran dokumen maksimal :max kilobyte (10MB).',
             'tanggal_kunjungan.required' => 'Tanggal kunjungan wajib diisi.',
@@ -250,11 +282,15 @@ class TamuController extends Controller
         unset($validated['jam_kunjungan']);
 
         // Simpan tautan akun "orang yang ditemui" (dasar otorisasi portal).
-        $validated['orang_ditemui_user_id'] = Tamu::resolveOrangDitemuiUserId(
+        $orangDitemuiUserId = Tamu::resolveOrangDitemuiUserId(
             $validated['orang_ditemui'] ?? null
         );
+        unset($validated['orang_ditemui_user_id']);
 
         $tamu = Tamu::create($validated);
+
+        // Field penautan akun di luar $fillable — isi eksplisit.
+        $tamu->forceFill(['orang_ditemui_user_id' => $orangDitemuiUserId])->save();
 
         ActivityLogger::log('create', null, [
             'module' => 'tamu',
@@ -391,15 +427,47 @@ class TamuController extends Controller
     {
         $validated = $request->validate([
             'nik' => ['required', 'digits:16', 'unique:tamus,nik,' . $tamu->id],
-            'nama' => ['required', 'string', 'max:150'],
+            'nama' => ['required', 'string', 'max:150', "regex:/^[A-Za-z0-9' \-]+$/"],
             // Selaras form registrasi publik: instansi & email wajib
             'instansi' => ['required', 'string', 'max:150'],
             'no_hp' => ['required', 'string', 'max:25', 'regex:/^[0-9+\-\s()]+$/'],
             'email' => ['required', 'email', 'max:150'],
             'dokumen' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,zip,rar,jpg,jpeg,png', 'max:10240'],
             'tujuan_ditemui' => ['required', 'string', 'max:150'],
-            // Jabatan orang yang ditemui — opsional (master jabatans)
-            'jabatan_ditemui' => ['nullable', 'string', 'max:150'],
+            // Jabatan orang yang ditemui — opsional, tetapi bila diisi
+            // divalidasi terhadap master jabatan selaras form publik.
+            'jabatan_ditemui' => [
+                'nullable',
+                'string',
+                'max:150',
+                function (string $attribute, mixed $value, \Closure $fail) use ($request) {
+                    if (trim((string) $value) === '') {
+                        return;
+                    }
+
+                    $divisi = trim((string) $request->input('tujuan_ditemui'));
+
+                    if ($divisi === '') {
+                        return;
+                    }
+
+                    $jabatan = \App\Models\Jabatan::query()
+                        ->where('nama', $value)
+                        ->whereHas('bidang', fn ($q) => $q->where('nama', $divisi))
+                        ->first();
+
+                    if ($jabatan === null) {
+                        $fail("Jabatan \"{$value}\" bukan jabatan pada bidang \"{$divisi}\". Silakan pilih ulang bidang dan jabatan yang ditemui.");
+
+                        return;
+                    }
+
+                    if (\App\Models\Jabatan::tamuLevel($jabatan->nama) === null) {
+                        $level = implode(', ', array_values(\App\Models\Jabatan::TAMU_LEVELS));
+                        $fail("Jabatan \"{$value}\" tidak tersedia untuk pendaftaran tamu. Pilih jabatan level {$level}.");
+                    }
+                },
+            ],
             // Nama orang yang ditemui — opsional (teks bebas)
             'orang_ditemui' => ['nullable', 'string', 'max:150'],
             'jumlah_tamu' => ['required', 'integer', 'min:1', 'max:100'],
@@ -416,6 +484,7 @@ class TamuController extends Controller
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'no_hp.regex' => 'Format No. WhatsApp / HP tidak valid.',
+            'nama.regex' => "Nama lengkap hanya boleh berisi huruf, angka, spasi, tanda strip (-), dan tanda petik ('). Karakter simbol lainnya tidak diperbolehkan.",
             'dokumen.mimes' => 'Dokumen harus berformat PDF, DOC, DOCX, XLS, XLSX, ZIP, RAR, JPG, JPEG, atau PNG.',
             'dokumen.max' => 'Ukuran dokumen maksimal :max kilobyte (10MB).',
             'tanggal_kunjungan.required' => 'Tanggal kunjungan wajib diisi.',
@@ -440,11 +509,13 @@ class TamuController extends Controller
 
         // Nama orang yang ditemui bisa berubah saat edit — tautan akun ikut
         // disegarkan agar scoping portal tetap konsisten.
-        $validated['orang_ditemui_user_id'] = Tamu::resolveOrangDitemuiUserId(
+        $orangDitemuiUserId = Tamu::resolveOrangDitemuiUserId(
             $validated['orang_ditemui'] ?? null
         );
+        unset($validated['orang_ditemui_user_id']);
 
         $tamu->update($validated);
+        $tamu->forceFill(['orang_ditemui_user_id' => $orangDitemuiUserId])->save();
 
         ActivityLogger::log('update', null, [
             'module' => 'tamu',
@@ -519,7 +590,7 @@ class TamuController extends Controller
                 "Tamu \"{$tamu->nama}\" sudah check-in pada {$tamu->checked_in_at->format('Y-m-d H:i')}.");
         }
 
-        $tamu->update(['checked_in_at' => now()]);
+        $tamu->forceFill(['checked_in_at' => now()])->save();
 
         ActivityLogger::log('checkin', null, [
             'module'      => 'tamu',
@@ -554,7 +625,7 @@ class TamuController extends Controller
                 "Tamu \"{$tamu->nama}\" belum check-in — lakukan check-in dulu sebelum check-out.");
         }
 
-        $tamu->update(['checked_out_at' => now()]);
+        $tamu->forceFill(['checked_out_at' => now()])->save();
 
         ActivityLogger::log('checkout', null, [
             'module' => 'tamu',

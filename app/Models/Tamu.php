@@ -43,6 +43,12 @@ class Tamu extends Model
      */
     public const SLOT_JAM = ['08:00', '09:00', '10:00', '11:00', '13:00', '14:00', '15:00'];
 
+    /**
+     * Hanya field input publik yang boleh diisi massal. Field status
+     * verifikasi, penautan akun, dan check-in/out WAJIB diisi lewat
+     * forceFill()/method domain setelah otorisasi agar tidak bisa
+     * dimanipulasi lewat mass assignment.
+     */
     protected $fillable = [
         'nik',
         'nama',
@@ -53,15 +59,9 @@ class Tamu extends Model
         'tujuan_ditemui',
         'jabatan_ditemui',
         'orang_ditemui',
-        'orang_ditemui_user_id',
         'jumlah_tamu',
         'tanggal_kunjungan',
         'keperluan',
-        'checked_in_at',
-        'checked_out_at',
-        'status_verifikasi',
-        'verified_at',
-        'verified_by',
     ];
 
     protected $casts = [

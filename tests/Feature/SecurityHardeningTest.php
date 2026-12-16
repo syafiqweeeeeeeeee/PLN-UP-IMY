@@ -4,11 +4,13 @@ namespace Tests\Feature;
 
 use App\Models\HariLibur;
 use App\Models\News;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Tamu;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -128,7 +130,7 @@ class SecurityHardeningTest extends TestCase
     {
         $user = $this->karyawan('Naufal Adzmi');
 
-        $tamu = Tamu::create([
+        $tamu = Tamu::forceCreate([
             'nik'                   => '3201123456780021',
             'nama'                  => 'Tamu Uji',
             'instansi'              => 'PT Uji',
@@ -178,7 +180,7 @@ class SecurityHardeningTest extends TestCase
             $this->post('/admin/login', [
                 'nid'      => $user->nid,
                 'password' => 'password-salah',
-            ])->assertSessionHasErrors('password');
+            ])->assertSessionHasErrors('nid');
         }
 
         $this->post('/admin/login', [
@@ -214,7 +216,7 @@ class SecurityHardeningTest extends TestCase
         $admin = $this->userWithPermissions(['dashboard.view']);
         $karyawan = $this->karyawan('PORTAL USER');
 
-        Tamu::create([
+        Tamu::forceCreate([
             'nik'                   => '3201123456780031',
             'nama'                  => 'Tamu Portal',
             'no_hp'                 => '081200000031',
@@ -261,5 +263,86 @@ class SecurityHardeningTest extends TestCase
             ->get(route('admin.news.index'))
             ->assertStatus(403)
             ->assertSee('Akses Ditolak');
+    }
+
+    /* =========================================================
+       IDOR DOKUMEN TAMU (DATA-LEVEL)
+       ========================================================= */
+
+    private function beriIzinTamuView(): void
+    {
+        $perm = Permission::firstOrCreate(
+            ['name' => 'tamu.view'],
+            ['display_name' => 'Lihat Tamu', 'module' => 'Tamu']
+        );
+
+        Role::where('name', 'Karyawan')->firstOrFail()
+            ->permissions()->syncWithoutDetaching([$perm->id]);
+    }
+
+    private function tamuDokumenSiap(string $tujuan, ?int $ownerId = null): Tamu
+    {
+        Storage::fake('private');
+        Storage::disk('private')->put('dokumen/uji.zip', 'isi-dokumen-uji');
+
+        return Tamu::forceCreate([
+            'nik'                   => '32011234567800' . random_int(10, 99),
+            'nama'                  => 'Tamu Dokumen',
+            'no_hp'                 => '081200000099',
+            'tujuan_ditemui'        => $tujuan,
+            'orang_ditemui_user_id' => $ownerId,
+            'jumlah_tamu'           => 1,
+            'tanggal_kunjungan'     => now()->addDay(),
+            'keperluan'             => 'Uji akses dokumen.',
+            'dokumen_zip'           => 'dokumen/uji.zip',
+        ]);
+    }
+
+    public function test_karyawan_tanpa_penugasan_tidak_bisa_unduh_dokumen_tamu(): void
+    {
+        $user = $this->karyawan('Karyawan Tanpa Penugasan');
+        $this->beriIzinTamuView();
+        $tamu = $this->tamuDokumenSiap('Operasi');
+
+        $this->actingAs($user)
+            ->get(route('karyawan.tamu.dokumen', $tamu))
+            ->assertForbidden();
+    }
+
+    public function test_pemilik_kunjungan_dapat_mengunduh_dokumen_tamu(): void
+    {
+        $user = $this->karyawan('Pemilik Kunjungan');
+        $this->beriIzinTamuView();
+        $tamu = $this->tamuDokumenSiap('Bidang Lain', $user->id);
+
+        $response = $this->actingAs($user)
+            ->get(route('karyawan.tamu.dokumen', $tamu))
+            ->assertOk();
+
+        $this->assertSame('isi-dokumen-uji', $response->streamedContent());
+    }
+
+    public function test_karyawan_bidang_sama_dapat_mengunduh_dokumen_tamu(): void
+    {
+        $user = $this->karyawan('Karyawan Operasi');
+        $user->forceFill(['department' => 'operasi'])->save();
+        $this->beriIzinTamuView();
+        $tamu = $this->tamuDokumenSiap('Operasi');
+
+        $this->actingAs($user)
+            ->get(route('karyawan.tamu.dokumen', $tamu))
+            ->assertOk();
+    }
+
+    public function test_karyawan_bidang_lain_tidak_bisa_unduh_dokumen_tamu(): void
+    {
+        $user = $this->karyawan('Karyawan Operasi');
+        $user->forceFill(['department' => 'operasi'])->save();
+        $this->beriIzinTamuView();
+        $tamu = $this->tamuDokumenSiap('Pemeliharaan');
+
+        $this->actingAs($user)
+            ->get(route('karyawan.tamu.dokumen', $tamu))
+            ->assertForbidden();
     }
 }

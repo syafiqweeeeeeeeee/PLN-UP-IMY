@@ -59,7 +59,7 @@ class TamuNotifikasiPortalTest extends TestCase
             );
         }
 
-        return Tamu::create($data);
+        return Tamu::forceCreate($data);
     }
 
     public function test_notifikasi_dibuat_untuk_karyawan_yang_dituju_lewat_nama(): void

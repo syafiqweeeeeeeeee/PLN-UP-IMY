@@ -51,7 +51,7 @@ class StoredXssRegressionTest extends TestCase
 
     private function tamuWithPayload(array $overrides = []): Tamu
     {
-        return Tamu::create(array_merge([
+        return Tamu::forceCreate(array_merge([
             'nik'               => '3201123456780777',
             'nama'              => '<img src=x onerror=alert(1)>',
             'instansi'          => '<svg/onload=alert(1)>',

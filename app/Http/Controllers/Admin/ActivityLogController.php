@@ -67,28 +67,19 @@ class ActivityLogController extends Controller
     }
 
     /**
-     * Hapus satu entri log (berdasarkan UUID) dari file JSONL-nya.
+     * Log audit bersifat append-only: penghapusan satu entri dari aplikasi
+     * tidak diizinkan (mencegah penghapusan jejak audit dari UI/endpoint).
      */
     public function destroy(Request $request, string $uuid)
     {
-        $deleted = ActivityLogger::deleteEntry($uuid);
-
-        if (! $deleted) {
-            return back()->with('error', 'Log tidak ditemukan atau sudah dihapus.');
-        }
-
-        return back()->with('success', 'Log aktivitas berhasil dihapus.');
+        abort(403, 'Log aktivitas bersifat append-only dan tidak dapat dihapus dari aplikasi.');
     }
 
     /**
-     * Hapus semua file log aktivitas. Aksi pembersihan sendiri tetap
-     * dicatat sebagai entri baru (jejak audit selalu tersisa).
+     * Pembersihan seluruh log juga tidak diizinkan dari aplikasi.
      */
     public function clear()
     {
-        $count = ActivityLogger::clearAll();
-
-        return redirect()->route('admin.activity-logs.index')
-            ->with('success', "Berhasil membersihkan {$count} log aktivitas.");
+        abort(403, 'Log aktivitas bersifat append-only dan tidak dapat dihapus dari aplikasi.');
     }
 }

@@ -272,9 +272,6 @@
             <h5><i class="fas fa-clipboard-list header-icon"></i>Riwayat Aktivitas</h5>
             <p>Catatan aktivitas admin dan karyawan di sistem.</p>
         </div>
-        <button type="button" class="btn-corp btn-corp-danger-soft" onclick="document.getElementById('clearAllModal').classList.add('show')" @if($total === 0) disabled @endif>
-            <i class="fas fa-broom"></i> Bersihkan Semua
-        </button>
     </div>
 
     {{-- Stats Chips --}}
@@ -346,7 +343,6 @@
                         <th style="width: 130px;">Aksi</th>
                         <th>Aktivitas</th>
                         <th style="width: 150px;">Waktu</th>
-                        <th style="width: 60px;"></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -376,12 +372,6 @@
                             <td>
                                 <div class="log-time">{{ $tgl($log['timestamp']) }}</div>
                                 <div class="log-ip">{{ $log['timestamp']->locale('id')->diffForHumans() }}</div>
-                            </td>
-                            <td class="text-end">
-                                <button type="button" class="action-btn delete" title="Hapus log ini"
-                                        onclick="openLogDeleteModal('{{ route('admin.activity-logs.destroy', $log['id']) }}', '{{ addslashes($log['description']) }}')">
-                                    <i class="fas fa-trash" style="font-size: 0.75rem;"></i>
-                                </button>
                             </td>
                         </tr>
                     @endforeach
@@ -414,88 +404,4 @@
         </div>
     @endif
 </div>
-
-{{-- Modal konfirmasi bersihkan semua --}}
-<div id="clearAllModal" class="modal-pln-overlay" onclick="if(event.target===this) this.classList.remove('show')">
-    <div class="modal-pln-dialog">
-        <h6 class="modal-pln-title">Bersihkan Semua Log?</h6>
-        <p style="font-size: 0.85rem; color: #6b7280;">
-            Seluruh <strong>{{ $total }}</strong> entri log (semua file harian) akan dihapus permanen.
-            Aksi ini sendiri akan tetap tercatat sebagai satu entri log baru.
-        </p>
-        <div class="d-flex justify-content-end gap-2 mt-3">
-            <button type="button" class="btn-corp btn-corp-cancel" onclick="document.getElementById('clearAllModal').classList.remove('show')">
-                Batal
-            </button>
-            <form method="POST" action="{{ route('admin.activity-logs.clear') }}" style="display: inline;">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn-corp btn-corp-logout">
-                    <i class="fas fa-broom me-1"></i> Ya, Bersihkan
-                </button>
-            </form>
-        </div>
-    </div>
-</div>
-
-{{-- ============================================
-     DELETE CONFIRMATION MODAL (pola news modal)
-     ============================================ --}}
-<div class="log-delete-overlay" id="deleteLogModal">
-    <div class="log-delete-dialog">
-        <div class="log-delete-icon">
-            <i class="fas fa-trash-can"></i>
-        </div>
-        <h6 class="log-delete-title">Hapus Log?</h6>
-        <p class="log-delete-text">Apakah Anda yakin ingin menghapus log ini?</p>
-        <div class="log-delete-name" id="deleteLogDesc"></div>
-        <div class="log-delete-actions">
-            <button class="log-delete-btn cancel" onclick="closeLogDeleteModal()">Batal</button>
-            <form id="deleteLogForm" method="POST" style="display:inline;">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="log-delete-btn confirm">
-                    <i class="fas fa-trash me-1"></i> Ya, Hapus
-                </button>
-            </form>
-        </div>
-    </div>
-</div>
-
-{{-- ============================================================
-     Script INLINE modal hapus — WAJIB di dalam content (bukan
-     @push('scripts')) karena client-side router (router.js) hanya
-     mengeksekusi ulang tag script di dalam main; kalau di push
-     stack, popup hapus tidak muncul setelah navigasi via sidebar.
-     ============================================================ --}}
-<script>
-    // Guard re-eksekusi: hindari listener ganda saat router.js
-    // menjalankan ulang script ini setelah swap konten.
-    if (!window.__logDeleteModalBound) {
-        window.__logDeleteModalBound = true;
-
-        window.openLogDeleteModal = function(url, desc) {
-            const modal = document.getElementById('deleteLogModal');
-            document.getElementById('deleteLogDesc').textContent = desc;
-            document.getElementById('deleteLogForm').action = url;
-            modal.classList.add('show');
-            document.body.style.overflow = 'hidden';
-        };
-
-        window.closeLogDeleteModal = function() {
-            document.getElementById('deleteLogModal').classList.remove('show');
-            document.body.style.overflow = '';
-        };
-
-        document.getElementById('deleteLogModal')?.addEventListener('click', function(e) {
-            if (e.target === this) closeLogDeleteModal();
-        });
-
-        document.addEventListener('keydown', function(e) {
-            if (e.key === 'Escape' && document.getElementById('deleteLogModal')?.classList.contains('show')) {
-                closeLogDeleteModal();
-            }
-        });
-    }
-</script>
 @endsection

@@ -108,11 +108,11 @@ trait VerifiesTamu
            KAPAN (verified_at). Berlaku meski status sebelumnya
            sudah "Disetujui" / "Dibatalkan" (revisi/override).
            ===================================================== */
-        $tamu->update([
+        $tamu->forceFill([
             'status_verifikasi' => $setuju ? Tamu::STATUS_DISETUJUI : Tamu::STATUS_DITOLAK,
             'verified_at'       => now(),
             'verified_by'       => $request->user()?->id ?? auth()->id(),
-        ]);
+        ])->save();
 
         $statusLabel = $setuju ? 'disetujui' : 'dibatalkan';
 

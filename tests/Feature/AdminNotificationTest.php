@@ -35,7 +35,7 @@ class AdminNotificationTest extends TestCase
 
     private function buatTamu(string $nama, string $tujuan = 'Divisi IT'): Tamu
     {
-        return Tamu::create([
+        return Tamu::forceCreate([
             'nik'            => '3201' . str_pad((string) random_int(0, 999999999999), 12, '0', STR_PAD_LEFT),
             'nama'           => $nama,
             'instansi'       => 'PT Uji',

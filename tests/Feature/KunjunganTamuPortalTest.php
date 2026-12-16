@@ -56,7 +56,7 @@ class KunjunganTamuPortalTest extends TestCase
             );
         }
 
-        return Tamu::create($data);
+        return Tamu::forceCreate($data);
     }
 
     public function test_halaman_renders_dan_navigasi_ada_di_navbar(): void

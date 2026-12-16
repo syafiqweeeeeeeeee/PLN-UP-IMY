@@ -89,7 +89,18 @@ class LoginAfterDeployTest extends TestCase
             'nid'      => $user->nid,
             'password' => 'password-keliru',
         ])->assertRedirect('/admin/login')
-            ->assertSessionHasErrors('password');
+            ->assertSessionHasErrors(['nid' => 'NID atau password salah.']);
+
+        $this->assertGuest();
+    }
+
+    public function test_nid_tidak_terdaftar_memberi_pesan_dan_kolom_error_yang_sama(): void
+    {
+        $this->from('/admin/login')->post('/admin/login', [
+            'nid'      => 'NID-TIDAK-TERDAFTAR-999',
+            'password' => 'password-keliru',
+        ])->assertRedirect('/admin/login')
+            ->assertSessionHasErrors(['nid' => 'NID atau password salah.']);
 
         $this->assertGuest();
     }

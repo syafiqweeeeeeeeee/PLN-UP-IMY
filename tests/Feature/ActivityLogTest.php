@@ -439,7 +439,9 @@ class ActivityLogTest extends TestCase
             ->assertSee('log-day-header', false)
             ->assertSee('Today - ', false)
             ->assertSee('membuat berita "Uji Filter A"')
-            ->assertSee('menghapus pengumuman "Uji Filter B"');
+            ->assertSee('menghapus pengumuman "Uji Filter B"')
+            ->assertDontSee('Bersihkan Semua')
+            ->assertDontSee('Hapus log ini');
 
         // Filter modul
         $this->actingAs($user)->get(route('admin.activity-logs.index', ['module' => 'berita']))
@@ -468,7 +470,7 @@ class ActivityLogTest extends TestCase
             ->assertDontSee('log dari admin');
     }
 
-    public function test_single_log_can_be_deleted_by_uuid(): void
+    public function test_single_log_tidak_dapat_dihapus_dari_aplikasi(): void
     {
         $user  = $this->adminUser();
         $actor = User::factory()->create();
@@ -482,10 +484,10 @@ class ActivityLogTest extends TestCase
 
         $this->actingAs($user)
             ->delete(route('admin.activity-logs.destroy', $target['id']))
-            ->assertRedirect();
+            ->assertForbidden();
 
         $descriptions = collect(ActivityLogger::readEntries())->pluck('description');
-        $this->assertFalse($descriptions->contains('membuat berita "Hapus Saya"'));
+        $this->assertTrue($descriptions->contains('membuat berita "Hapus Saya"'));
         $this->assertTrue($descriptions->contains('membuat berita "Tetap Ada"'));
     }
 
@@ -517,7 +519,7 @@ class ActivityLogTest extends TestCase
         $this->assertTrue($descriptions->contains('membuat berita "Tetap Ada"'));
     }
 
-    public function test_clear_all_deletes_files_but_records_itself(): void
+    public function test_clear_all_tidak_diizinkan_dari_aplikasi(): void
     {
         $user  = $this->adminUser();
         $actor = User::factory()->create();
@@ -527,14 +529,54 @@ class ActivityLogTest extends TestCase
 
         $this->actingAs($user)
             ->delete(route('admin.activity-logs.clear'))
-            ->assertRedirect(route('admin.activity-logs.index'));
+            ->assertForbidden();
 
-        // Semua file lama hilang; tersisa tepat 1 entri: catatan pembersihan itu sendiri.
-        $entries = ActivityLogger::readEntries();
-        $this->assertCount(1, $entries);
-        $this->assertSame('clear', $entries[0]['event_type']);
-        $this->assertSame($user->id, $entries[0]['actor']['id']);
-        $this->assertSame('log', $entries[0]['module']);
+        $entries = collect(ActivityLogger::readEntries());
+        $descriptions = $entries->pluck('description');
+        $this->assertTrue($descriptions->contains('membuat berita "Lama A"'));
+        $this->assertTrue($descriptions->contains('membuat pengumuman "Lama B"'));
+        $this->assertFalse($entries->contains(fn ($e) => ($e['event_type'] ?? null) === 'clear'));
+    }
+
+    public function test_failed_login_is_logged(): void
+    {
+        $user = User::factory()->create(['password' => bcrypt('benar123')]);
+
+        $this->post('/admin/login', [
+            'nid'      => $user->nid,
+            'password' => 'salah',
+        ])->assertSessionHasErrors('nid');
+
+        $this->post('/admin/login', [
+            'nid'      => 'NID-TIDAK-TERDAFTAR-999',
+            'password' => 'salah',
+        ])->assertSessionHasErrors('nid');
+
+        $entries = collect(ActivityLogger::readEntries(eventType: 'login_failed'));
+        $this->assertGreaterThanOrEqual(2, $entries->count());
+        $this->assertTrue($entries->contains(fn ($e) =>
+            ($e['payload']['reason'] ?? null) === 'invalid_credentials'
+            && ($e['payload']['attempted_nid'] ?? null) === $user->nid
+        ));
+        $this->assertTrue($entries->contains(fn ($e) =>
+            ($e['payload']['reason'] ?? null) === 'invalid_credentials'
+            && ($e['payload']['attempted_nid'] ?? null) === 'NID-TIDAK-TERDAFTAR-999'
+        ));
+    }
+
+    public function test_forbidden_response_is_logged_as_access_denied(): void
+    {
+        $user = User::factory()->create(); // tanpa role / permission
+
+        $this->actingAs($user)
+            ->get(route('admin.activity-logs.index'))
+            ->assertForbidden();
+
+        $entries = collect(ActivityLogger::readEntries(eventType: 'access_denied'));
+        $this->assertTrue($entries->contains(fn ($e) =>
+            ($e['payload']['path'] ?? null) === 'admin/activity-logs'
+            && ($e['actor']['id'] ?? null) === $user->id
+        ));
     }
 
     /* =========================================================

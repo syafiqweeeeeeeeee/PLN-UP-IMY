@@ -101,7 +101,7 @@ class TopbarTest extends TestCase
     public function test_bell_shows_dot_and_item_when_new_tamu_exists(): void
     {
         // Tamu terdaftar (id 1) sebelum admin membuka notifikasi
-        \App\Models\Tamu::create($this->tamuPayload());
+        \App\Models\Tamu::forceCreate($this->tamuPayload());
 
         $response = $this->actingAs($this->adminUser())->get(route('admin.dashboard'));
 
@@ -112,7 +112,7 @@ class TopbarTest extends TestCase
 
     public function test_bell_dot_disappears_after_marking_seen(): void
     {
-        \App\Models\Tamu::create($this->tamuPayload());
+        \App\Models\Tamu::forceCreate($this->tamuPayload());
 
         // Penanda terbaca kini PER-AKUN: semua request memakai akun yang sama.
         $admin = $this->adminUser();
@@ -142,7 +142,7 @@ class TopbarTest extends TestCase
 
     public function test_seen_marker_persists_after_logout_and_session_flush(): void
     {
-        \App\Models\Tamu::create($this->tamuPayload());
+        \App\Models\Tamu::forceCreate($this->tamuPayload());
 
         $admin = $this->adminUser();
 
@@ -162,7 +162,7 @@ class TopbarTest extends TestCase
 
     public function test_seen_marker_isolated_per_account(): void
     {
-        \App\Models\Tamu::create($this->tamuPayload());
+        \App\Models\Tamu::forceCreate($this->tamuPayload());
 
         // Dua akun admin berbeda (adminUser() selalu membuat user baru)
         $adminA = $this->adminUser();
@@ -195,7 +195,7 @@ class TopbarTest extends TestCase
             ->assertJsonPath('unread_count', 0);
 
         // Tamu baru masuk → unread naik
-        $tamu = \App\Models\Tamu::create($this->tamuPayload());
+        $tamu = \App\Models\Tamu::forceCreate($this->tamuPayload());
 
         $this->actingAs($this->adminUser())
             ->getJson(route('admin.notifications.poll'))

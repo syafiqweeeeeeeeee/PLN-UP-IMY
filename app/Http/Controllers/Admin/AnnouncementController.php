@@ -9,6 +9,7 @@ use App\Services\ActivityLogger;
 use App\Models\Announcement;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class AnnouncementController extends Controller
 {
@@ -82,6 +83,11 @@ class AnnouncementController extends Controller
 
     public function show(Announcement $announcement)
     {
+        Gate::authorize('announcements.view');
+
+        // Guard data-level: pengumuman bidang lain → 403 (bukan 404).
+        $this->authorizeAnnouncementAccess($announcement);
+
         return view('admin.announcements.show', compact('announcement'));
     }
 

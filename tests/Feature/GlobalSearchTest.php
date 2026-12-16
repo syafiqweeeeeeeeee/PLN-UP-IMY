@@ -70,7 +70,7 @@ class GlobalSearchTest extends TestCase
             'title' => 'Pengumuman Spionase', 'slug' => 'pengumuman-spionase',
             'category' => 'umum', 'excerpt' => 'e', 'content' => 'c', 'is_published' => true,
         ]);
-        Tamu::create([
+        Tamu::forceCreate([
             'nik' => '321001', 'nama' => 'Tamu Spionase', 'instansi' => 'PT Spionase',
             'no_hp' => '0812', 'email' => 'tamu@example.test',
             'tujuan_ditemui' => 'Admin', 'jumlah_tamu' => 1,
@@ -164,7 +164,7 @@ class GlobalSearchTest extends TestCase
             'role' => 'Administrator',
         ]);
 
-        Tamu::create([
+        Tamu::forceCreate([
             'nik' => '321002', 'nama' => 'Tamu Rahasia', 'instansi' => 'PT Rahasia',
             'no_hp' => '0812', 'email' => 't2@example.test',
             'tujuan_ditemui' => 'Admin', 'jumlah_tamu' => 1,

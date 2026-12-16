@@ -1742,9 +1742,10 @@
         const box = document.getElementById(targetId);
         if (!box) return;
 
+        box.textContent = '';
+
         if (!input.files || !input.files[0]) {
             box.style.display = 'none';
-            box.innerHTML = '';
             return;
         }
 
@@ -1753,7 +1754,12 @@
             ? (file.size / (1024 * 1024)).toFixed(2) + ' MB'
             : Math.max(1, Math.round(file.size / 1024)) + ' KB';
 
-        box.innerHTML = '<i class="fas fa-file-lines me-1"></i>' + file.name + ' <small>(' + size + ')</small>';
+        const icon = document.createElement('i');
+        icon.className = 'fas fa-file-lines me-1';
+        const meta = document.createElement('small');
+        meta.textContent = '(' + size + ')';
+
+        box.append(icon, document.createTextNode(file.name + ' '), meta);
         box.style.display = 'block';
     }
 

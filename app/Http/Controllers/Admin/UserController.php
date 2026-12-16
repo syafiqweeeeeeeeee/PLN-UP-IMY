@@ -454,7 +454,16 @@ class UserController extends Controller
         // Data kepegawaian (tabel employee_profiles) ikut dimuat agar
         /// halaman Detail Pengguna langsung menyajikan profil lengkap.
         $user->load(['role', 'employeeProfile']);
-        return view('admin.users.show', compact('user'));
+
+        $response = response()->view('admin.users.show', compact('user'));
+
+        // Jangan pernah cache halaman yang menampilkan password sementara.
+        if (session()->has('temporaryPassword')) {
+            $response->header('Cache-Control', 'no-store, private');
+            $response->header('Pragma', 'no-cache');
+        }
+
+        return $response;
     }
 
     /**
@@ -805,7 +814,8 @@ class UserController extends Controller
                 'success'            => true,
                 'message'            => $message,
                 'temporary_password' => $plainPassword,
-            ]);
+            ])->header('Cache-Control', 'no-store, private')
+                ->header('Pragma', 'no-cache');
         }
 
         // Submit form biasa (tanpa JS): kembali ke halaman Detail Pengguna
@@ -814,7 +824,9 @@ class UserController extends Controller
         // membuka modal #successResetModal otomatis dari data flash ini.
         return redirect()->back()
             ->with('success_reset', 'Password berhasil direset')
-            ->with('temporaryPassword', $plainPassword);
+            ->with('temporaryPassword', $plainPassword)
+            ->header('Cache-Control', 'no-store, private')
+            ->header('Pragma', 'no-cache');
     }
 
     public function destroy(User $user)

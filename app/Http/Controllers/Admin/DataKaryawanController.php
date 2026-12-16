@@ -136,7 +136,7 @@ class DataKaryawanController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
-        return view('admin.data-karyawan.index', [
+        $response = response()->view('admin.data-karyawan.index', [
             'karyawans' => $karyawans,
             'filters' => $filters,
             // Halaman daftar hanya punya pencarian NID/NAMA + BIDANG,
@@ -151,6 +151,14 @@ class DataKaryawanController extends Controller
             'perPageOptions' => self::PER_PAGE_OPTIONS,
             'akunByKaryawanId' => $this->accountsFor($karyawans),
         ]);
+
+        // Jangan pernah cache halaman yang menampilkan kredensial akun baru.
+        if (session()->has('new_account_credentials')) {
+            $response->header('Cache-Control', 'no-store, private');
+            $response->header('Pragma', 'no-cache');
+        }
+
+        return $response;
     }
 
     /**
@@ -556,7 +564,9 @@ class DataKaryawanController extends Controller
                 'name' => $user->name,
                 'nid' => $user->nid,
                 'password' => $plainPassword,
-            ]);
+            ])
+            ->header('Cache-Control', 'no-store, private')
+            ->header('Pragma', 'no-cache');
     }
 
     /**

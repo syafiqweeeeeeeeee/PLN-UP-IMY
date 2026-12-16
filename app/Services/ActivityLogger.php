@@ -454,7 +454,9 @@ class ActivityLogger
             'checkout'  => 'Check-Out Tamu',
             'unpublish' => 'Tarik Publikasi',
             'login'     => 'Login',
+            'login_failed' => 'Login Gagal',
             'logout'    => 'Logout',
+            'access_denied' => 'Akses Ditolak',
             'clear'     => 'Bersihkan Log',
         ];
     }
@@ -476,7 +478,9 @@ class ActivityLogger
             'checkout'  => ['color' => '#16a34a', 'icon' => 'fa-right-from-bracket'],
             'unpublish' => ['color' => '#64748b', 'icon' => 'fa-eye-slash'],
             'login'     => ['color' => '#7c3aed', 'icon' => 'fa-right-to-bracket'],
+            'login_failed' => ['color' => '#dc2626', 'icon' => 'fa-user-lock'],
             'logout'    => ['color' => '#475569', 'icon' => 'fa-right-from-bracket'],
+            'access_denied' => ['color' => '#b91c1c', 'icon' => 'fa-ban'],
             'clear'     => ['color' => '#b91c1c', 'icon' => 'fa-broom'],
         ];
     }
@@ -495,6 +499,7 @@ class ActivityLogger
             'permohonan'  => 'Permohonan',
             'role'        => 'Role & Hak Akses',
             'autentikasi' => 'Autentikasi',
+            'keamanan'    => 'Keamanan',
             'log'         => 'Log Aktivitas',
             'sistem'      => 'Sistem',
         ];

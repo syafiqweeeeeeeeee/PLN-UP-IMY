@@ -62,7 +62,9 @@ class AdminResetPasswordTest extends TestCase
         $response = $this->actingAs($admin)
             ->patchJson(route('admin.users.reset-password', $target), []);
 
-        $response->assertOk()->assertJson(['success' => true]);
+        $response->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJson(['success' => true]);
 
         $target->refresh();
 
@@ -90,13 +92,22 @@ class AdminResetPasswordTest extends TestCase
             ->patch(route('admin.users.reset-password', $target));
 
         $response->assertRedirect(route('admin.users.show', $target))
+            ->assertHeader('Cache-Control', 'no-store, private')
             ->assertSessionHas('success_reset', 'Password berhasil direset')
             ->assertSessionHas('temporaryPassword');
+
+        // Simpan nilai flash sebelum request GET berikutnya mengonsumsinya.
+        $temporary = session('temporaryPassword');
+
+        $this->actingAs($admin)
+            ->get(route('admin.users.show', $target))
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private');
 
         // Nilai flash = password yang TERSIMPAN TERHASH di database
         // (Hash::make) — plaintext tidak pernah masuk tabel users.
         $target->refresh();
-        $this->assertTrue(Hash::check(session('temporaryPassword'), $target->password));
+        $this->assertTrue(Hash::check($temporary, $target->password));
         $this->assertTrue($target->must_change_password);
     }
 
