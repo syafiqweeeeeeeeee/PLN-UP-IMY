@@ -202,11 +202,11 @@ class TamuController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'nik' => ['required', 'digits:16', 'unique:tamus,nik'],
-            'nama' => ['required', 'string', 'max:150', "regex:/^[A-Za-z0-9' \-]+$/"],
+            'nik' => ['required', 'string', 'digits:16', 'unique:tamus,nik'],
+            'nama' => ['required', 'string', 'max:150', new \App\Rules\PersonName()],
             // Selaras form registrasi publik: instansi & email wajib
-            'instansi' => ['required', 'string', 'max:150'],
-            'no_hp' => ['required', 'string', 'max:25', 'regex:/^[0-9+\-\s()]+$/'],
+            'instansi' => ['required', 'string', 'max:150', new \App\Rules\OrganizationName()],
+            'no_hp' => ['required', 'string', 'max:25', new \App\Rules\PhoneNumber()],
             'email' => ['required', 'email', 'max:150'],
             // Input manual admin: satu berkas pendukung (opsional) dengan
             // format gabungan — selaras form registrasi publik
@@ -218,6 +218,7 @@ class TamuController extends Controller
                 'nullable',
                 'string',
                 'max:150',
+                new \App\Rules\OrganizationName(),
                 function (string $attribute, mixed $value, \Closure $fail) use ($request) {
                     if (trim((string) $value) === '') {
                         return;
@@ -247,11 +248,11 @@ class TamuController extends Controller
                 },
             ],
             // Nama orang yang ditemui — opsional (teks bebas)
-            'orang_ditemui' => ['nullable', 'string', 'max:150'],
+            'orang_ditemui' => ['nullable', 'string', 'max:150', new \App\Rules\PersonName()],
             'jumlah_tamu' => ['required', 'integer', 'min:1', 'max:100'],
             'tanggal_kunjungan' => ['required', 'date'],
             'jam_kunjungan' => $this->jamRules(),
-            'keperluan' => ['required', 'string', 'max:2000'],
+            'keperluan' => ['required', 'string', 'max:2000', new \App\Rules\SafeText()],
         ], [
             'nik.required' => 'NIK wajib diisi.',
             'nik.digits' => 'NIK harus tepat :digits digit angka.',
@@ -426,11 +427,11 @@ class TamuController extends Controller
     public function update(Request $request, Tamu $tamu)
     {
         $validated = $request->validate([
-            'nik' => ['required', 'digits:16', 'unique:tamus,nik,' . $tamu->id],
-            'nama' => ['required', 'string', 'max:150', "regex:/^[A-Za-z0-9' \-]+$/"],
+            'nik' => ['required', 'string', 'digits:16', 'unique:tamus,nik,' . $tamu->id],
+            'nama' => ['required', 'string', 'max:150', new \App\Rules\PersonName()],
             // Selaras form registrasi publik: instansi & email wajib
-            'instansi' => ['required', 'string', 'max:150'],
-            'no_hp' => ['required', 'string', 'max:25', 'regex:/^[0-9+\-\s()]+$/'],
+            'instansi' => ['required', 'string', 'max:150', new \App\Rules\OrganizationName()],
+            'no_hp' => ['required', 'string', 'max:25', new \App\Rules\PhoneNumber()],
             'email' => ['required', 'email', 'max:150'],
             'dokumen' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,zip,rar,jpg,jpeg,png', 'max:10240'],
             'tujuan_ditemui' => ['required', 'string', 'max:150'],
@@ -440,6 +441,7 @@ class TamuController extends Controller
                 'nullable',
                 'string',
                 'max:150',
+                new \App\Rules\OrganizationName(),
                 function (string $attribute, mixed $value, \Closure $fail) use ($request) {
                     if (trim((string) $value) === '') {
                         return;
@@ -469,13 +471,13 @@ class TamuController extends Controller
                 },
             ],
             // Nama orang yang ditemui — opsional (teks bebas)
-            'orang_ditemui' => ['nullable', 'string', 'max:150'],
+            'orang_ditemui' => ['nullable', 'string', 'max:150', new \App\Rules\PersonName()],
             'jumlah_tamu' => ['required', 'integer', 'min:1', 'max:100'],
             'tanggal_kunjungan' => ['required', 'date'],
             // Jam lamanya (meski di luar slot) tetap boleh dipertahankan
             // saat edit agar data lama tidak hilang.
             'jam_kunjungan' => $this->jamRules($tamu->tanggal_kunjungan?->format('H:i')),
-            'keperluan' => ['required', 'string', 'max:2000'],
+            'keperluan' => ['required', 'string', 'max:2000', new \App\Rules\SafeText()],
         ], [
             'nik.required' => 'NIK wajib diisi.',
             'nik.digits' => 'NIK harus tepat :digits digit angka.',

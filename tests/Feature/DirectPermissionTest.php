@@ -507,12 +507,12 @@ class DirectPermissionTest extends TestCase
        6. STRUKTUR ROLE TERKUNCI
        ========================================================= */
 
-    public function test_permission_seeder_provides_exactly_three_base_roles(): void
+    public function test_permission_seeder_provides_exactly_four_base_roles(): void
     {
         $this->seed(PermissionSeeder::class);
 
         $this->assertSame(
-            ['Super Admin', 'Admin Bidang', 'Karyawan'],
+            ['Super Admin', 'Admin Bidang', 'Karyawan', 'Security'],
             Role::orderBy('id')->pluck('name')->all()
         );
     }

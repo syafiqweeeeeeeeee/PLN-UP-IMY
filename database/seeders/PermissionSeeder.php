@@ -144,7 +144,7 @@ class PermissionSeeder extends Seeder
             });
 
         // ================================================
-        // 3) Sinkronkan 3 Role Dasar (replace penuh → pivot
+        // 3) Sinkronkan Role Dasar (replace penuh → pivot
         //    bebas sisa permission lama).
         // ================================================
 
@@ -185,6 +185,19 @@ class PermissionSeeder extends Seeder
             $permissionIds,
             array_flip(User::KARYAWAN_BASELINE_PERMISSIONS)
         ));
+
+        // Security — petugas front office pengelola Data Tamu (buku tamu,
+        // check-in/check-out, dan verifikasi kunjungan). Aksi tamu.checkout
+        // memakai alias Permission::ACTION_ALIASES ke tamu.edit.
+        $security = Role::firstOrCreate(
+            ['name' => User::SECURITY_ROLE],
+            ['description' => 'Security — petugas front office pengelola Data Tamu', 'status' => true, 'dashboard' => Role::DASHBOARD_ADMIN]
+        );
+
+        $security->permissions()->sync(array_intersect_key($permissionIds, array_flip([
+            'dashboard.view',
+            'tamu.view', 'tamu.create', 'tamu.edit', 'tamu.delete',
+        ])));
     }
 
     /**

@@ -935,6 +935,25 @@ class RbacDelegasiTest extends TestCase
         $this->assertFalse($bidang->hasPermission('galleries.view'));
     }
 
+    public function test_permission_seeder_creates_security_role_with_tamu_access(): void
+    {
+        $this->seed(\Database\Seeders\PermissionSeeder::class);
+
+        $security = Role::where('name', \App\Models\User::SECURITY_ROLE)->first();
+
+        $this->assertNotNull($security);
+        $this->assertTrue($security->status);
+        $this->assertSame(Role::DASHBOARD_ADMIN, $security->dashboardType());
+
+        foreach (['dashboard.view', 'tamu.view', 'tamu.create', 'tamu.edit', 'tamu.delete'] as $permission) {
+            $this->assertTrue($security->hasPermission($permission), "Security harus punya {$permission}");
+        }
+
+        foreach (['users.view', 'roles.view', 'announcements.view', 'news.view', 'activity_logs.view'] as $permission) {
+            $this->assertFalse($security->hasPermission($permission), "Security tidak boleh punya {$permission}");
+        }
+    }
+
     /* =========================================================
        5. ADMIN SDM (BIDANG BUSINESS SUPPORT)
        ========================================================= */

@@ -297,16 +297,20 @@ class User extends Authenticatable
     /** Nama role untuk admin yang didelegasikan ke satu bidang. */
     public const DEPARTMENT_ADMIN_ROLE = 'Admin Bidang';
 
+    /** Nama role petugas front office pengelola Data Tamu. */
+    public const SECURITY_ROLE = 'Security';
+
     /**
-     * Role yang dapat dipilih pada form Tambah Pengguna — HANYA 3 aktor:
-     * Super Admin, Admin Bidang, Karyawan. Role legacy "Administrator"
-     * dihapus dari opsi; akun lama tetap dikenali sebagai Super Admin
-     * lewat isSuperAdmin().
+     * Role yang dapat dipilih pada form Tambah Pengguna — 4 aktor:
+     * Super Admin, Admin Bidang, Karyawan, Security. Role legacy
+     * "Administrator" dihapus dari opsi; akun lama tetap dikenali sebagai
+     * Super Admin lewat isSuperAdmin().
      */
     public const ASSIGNABLE_ROLE_NAMES = [
         self::SUPER_ADMIN_ROLE,       // 1) Super Admin
         self::DEPARTMENT_ADMIN_ROLE,  // 2) Admin Bidang
         'Karyawan',                   // 3) Karyawan
+        self::SECURITY_ROLE,          // 4) Security
     ];
 
     /**

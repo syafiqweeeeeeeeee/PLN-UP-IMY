@@ -337,7 +337,7 @@ class RbacTest extends TestCase
 
         $admin = $this->userWithPermissions(['roles.view', 'roles.delete']);
 
-        foreach (['Super Admin', 'Admin Bidang', 'Karyawan'] as $name) {
+        foreach (['Super Admin', 'Admin Bidang', 'Karyawan', 'Security'] as $name) {
             $role = \App\Models\Role::where('name', $name)->first();
 
             $this->actingAs($admin)
@@ -352,9 +352,9 @@ class RbacTest extends TestCase
     {
         $this->seed(\Database\Seeders\PermissionSeeder::class);
 
-        // REVISI AKTOR — hanya 3 role di database
+        // Seeder menyediakan 4 role dasar di database.
         $this->assertSame(
-            ['Super Admin', 'Admin Bidang', 'Karyawan'],
+            ['Super Admin', 'Admin Bidang', 'Karyawan', 'Security'],
             \App\Models\Role::orderBy('id')->pluck('name')->all()
         );
 

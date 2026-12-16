@@ -2,10 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Bidang;
 use App\Models\HariLibur;
 use App\Models\Jabatan;
 use App\Models\Karyawan;
 use App\Models\Tamu;
+use App\Rules\OrganizationName;
+use App\Rules\PersonName;
+use App\Rules\PhoneNumber;
+use App\Rules\SafeText;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -107,10 +112,10 @@ class TamuController extends Controller
                 'unique:tamus,nik',
             ],
 
-            // Nama: hanya huruf, spasi, angka, strip (-), dan apostrof (').
-            'nama'     => ['required', 'string', 'max:150', "regex:/^[A-Za-z0-9' \-]+$/"],
-            'instansi' => ['required', 'string', 'max:150'],
-            'no_hp'    => ['required', 'string', 'max:25', 'regex:/^[0-9+\-\s()]+$/'],
+            // Nama: allowlist huruf, spasi tunggal, titik, strip (-), apostrof.
+            'nama'     => ['required', 'string', 'max:150', new PersonName()],
+            'instansi' => ['required', 'string', 'max:150', new OrganizationName()],
+            'no_hp'    => ['required', 'string', 'max:25', new PhoneNumber()],
             'email'    => ['required', 'email', 'max:150'],
 
             // Berkas pendukung: WAJIB bila belum ada lampiran sementara
@@ -118,7 +123,29 @@ class TamuController extends Controller
             // RAR, JPG/JPEG/PNG) maksimal 10MB.
             'dokumen' => $aturanDokumen,
 
-            'tujuan_ditemui' => ['required', 'string', 'max:150'],
+            'tujuan_ditemui' => [
+                'required',
+                'string',
+                'max:150',
+                new OrganizationName(),
+                function (string $attribute, mixed $value, \Closure $fail) use ($request) {
+                    $bidangId = (int) $request->input('bidang_id');
+
+                    if ($bidangId <= 0) {
+                        return;
+                    }
+
+                    $bidang = Bidang::query()->find($bidangId);
+
+                    if ($bidang === null) {
+                        return; // rule exists:bidang_id yang menolak
+                    }
+
+                    if (mb_strtolower(trim((string) $bidang->nama)) !== mb_strtolower(trim((string) $value))) {
+                        $fail('Bidang yang dipilih tidak cocok dengan nama bidang yang ditemui.');
+                    }
+                },
+            ],
 
             // Jabatan orang yang ditemui — WAJIB, dipilih dari master
             // jabatans (dropdown bertingkat mengikuti bidang tujuan).
@@ -131,6 +158,7 @@ class TamuController extends Controller
                 'required',
                 'string',
                 'max:150',
+                new OrganizationName(),
                 function (string $attribute, mixed $value, \Closure $fail) use ($request) {
                     $divisi = trim((string) $request->input('tujuan_ditemui'));
 
@@ -162,7 +190,7 @@ class TamuController extends Controller
 
             // Nama orang yang ditemui — WAJIB (teks bebas / pilih
             // dari daftar pengguna, pelengkap bidang & jabatan).
-            'orang_ditemui' => ['required', 'string', 'max:150'],
+            'orang_ditemui' => ['required', 'string', 'max:150', new PersonName()],
 
             /* =====================================================
                KUNCI PRIMER DEPENDENT DROPDOWN (opsional)
@@ -287,18 +315,15 @@ class TamuController extends Controller
                 'in:' . implode(',', Tamu::SLOT_JAM),
             ],
 
-            'keperluan' => ['required', 'string', 'max:2000'],
+            'keperluan' => ['required', 'string', 'max:2000', new SafeText()],
         ], [
             'nik.required'              => 'NIK / No. KTP wajib diisi.',
             'nik.digits'                => 'NIK harus tepat :digits digit angka.',
             'nik.unique'                => 'NIK ini sudah terdaftar sebelumnya.',
             'nama.required'             => 'Nama lengkap wajib diisi.',
             'nama.max'                  => 'Nama lengkap maksimal :max karakter.',
-            'nama.regex'                => "Nama lengkap hanya boleh berisi huruf, angka, spasi, tanda strip (-), dan tanda petik (')."
-                . ' Karakter simbol lainnya tidak diperbolehkan.',
             'instansi.required'         => 'Perusahaan / instansi wajib diisi.',
             'no_hp.required'            => 'No. WhatsApp / HP wajib diisi.',
-            'no_hp.regex'               => 'Format No. WhatsApp / HP tidak valid.',
             'email.required'            => 'Email wajib diisi.',
             'email.email'               => 'Format email tidak valid.',
             'dokumen.required'          => 'Berkas pendukung wajib diunggah.',

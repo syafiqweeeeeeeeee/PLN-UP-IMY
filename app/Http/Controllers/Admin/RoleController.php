@@ -14,11 +14,12 @@ use Illuminate\Support\Facades\Gate;
 class RoleController extends Controller
 {
     /**
-     * 3 Role Dasar (bawaan sistem) — role ini dibuat otomatis oleh
+     * Role Dasar (bawaan sistem) — role ini dibuat otomatis oleh
      * PermissionSeeder dan memiliki perilaku khusus di kode:
      *   - Super Admin    → akses penuh seluruh fitur
      *   - Admin Bidang   → akses delegasi per bidang
      *   - Karyawan       → akses dasar portal karyawan
+     *   - Security       → petugas front office pengelola Data Tamu
      *
      * Role Dasar TIDAK BOLEH DIHAPUS (struktur sistem), namun NAMA
      * tetap bisa diubah via edit (mis. penyesuaian penamaan). Role
@@ -28,6 +29,7 @@ class RoleController extends Controller
         \App\Models\User::SUPER_ADMIN_ROLE,
         \App\Models\User::DEPARTMENT_ADMIN_ROLE,
         'Karyawan',
+        \App\Models\User::SECURITY_ROLE,
     ];
 
     /**
