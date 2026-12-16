@@ -923,8 +923,8 @@
                     <button type="button" class="kry-notif-btn" id="kryNotifBtn"
                             aria-haspopup="true" aria-expanded="false"
                             aria-controls="kryNotifDropdown"
-                            title="Notifikasi kunjungan tamu"
-                            aria-label="Notifikasi kunjungan tamu{{ $notifUnread > 0 ? ' — ' . $notifUnread . ' belum dibaca' : '' }}">
+                            title="Notifikasi"
+                            aria-label="Notifikasi{{ $notifUnread > 0 ? ' — ' . $notifUnread . ' belum dibaca' : '' }}">
                         <i class="fas fa-bell" aria-hidden="true"></i>
                         <span class="kry-notif-badge" id="kryNotifBadge"
                               @if ($notifUnread === 0) hidden @endif>{{ $notifUnread > 99 ? '99+' : $notifUnread }}</span>
@@ -933,10 +933,10 @@
                     <div class="kry-dropdown kry-notif-menu" id="kryNotifDropdown"
                          role="menu" aria-labelledby="kryNotifBtn">
                         <div class="kry-notif-head">
-                            <span><i class="fas fa-bell" aria-hidden="true"></i> Notifikasi Kunjungan</span>
+                            <span><i class="fas fa-bell" aria-hidden="true"></i> Notifikasi</span>
                             <button type="button" class="kry-notif-readall" id="kryNotifReadAll"
                                     @if ($notifUnread === 0) hidden @endif>
-                                Baca semua
+                                Tandai semua dibaca
                             </button>
                         </div>
                         <div class="kry-notif-list" id="kryNotifList">
@@ -944,7 +944,7 @@
                                 <a href="{{ $notif['url'] }}"
                                    class="kry-notif-item {{ $notif['unread'] ? 'is-unread' : '' }}"
                                    role="menuitem" data-notif-id="{{ $notif['id'] }}">
-                                    <span class="kry-notif-icon" aria-hidden="true"><i class="fas fa-user-clock"></i></span>
+                                    <span class="kry-notif-icon" aria-hidden="true"><i class="fas {{ ['berita' => 'fa-newspaper', 'pengumuman' => 'fa-bullhorn', 'link' => 'fa-link'][$notif['type'] ?? 'tamu'] ?? 'fa-user-clock' }}"></i></span>
                                     <span class="kry-notif-body">
                                         <span class="kry-notif-name">{{ $notif['nama'] }}</span>
                                         <span class="kry-notif-meta">{{ $notif['instansi'] }}@if ($notif['keperluan'] !== '') · {{ \Illuminate\Support\Str::limit($notif['keperluan'], 60) }}@endif</span>
@@ -954,7 +954,7 @@
                             @empty
                                 <div class="kry-notif-empty">
                                     <i class="fas fa-circle-check" aria-hidden="true"></i>
-                                    <div>Belum ada notifikasi kunjungan tamu.</div>
+                                    <div>Belum ada notifikasi.</div>
                                 </div>
                             @endforelse
                         </div>
@@ -1187,19 +1187,22 @@
                 if (!items.length) {
                     list.innerHTML = '<div class="kry-notif-empty">' +
                         '<i class="fas fa-circle-check" aria-hidden="true"></i>' +
-                        '<div>Belum ada notifikasi kunjungan tamu.</div></div>';
+                        '<div>Belum ada notifikasi.</div></div>';
                     return;
                 }
+
+                var iconMap = { tamu: 'fa-user-clock', berita: 'fa-newspaper', pengumuman: 'fa-bullhorn', link: 'fa-link' };
 
                 list.innerHTML = items.map(function (n) {
                     var meta = escapeHtml(n.instansi || '');
                     if (n.keperluan) {
                         meta += ' · ' + escapeHtml(String(n.keperluan).slice(0, 60));
                     }
+                    var icon = iconMap[n.type] || iconMap.tamu;
 
                     return '<a href="' + escapeHtml(n.url) + '" class="kry-notif-item ' +
                             (n.unread ? 'is-unread' : '') + '" role="menuitem" data-notif-id="' + escapeHtml(n.id) + '">' +
-                        '<span class="kry-notif-icon" aria-hidden="true"><i class="fas fa-user-clock"></i></span>' +
+                        '<span class="kry-notif-icon" aria-hidden="true"><i class="fas ' + icon + '"></i></span>' +
                         '<span class="kry-notif-body">' +
                             '<span class="kry-notif-name">' + escapeHtml(n.nama) + '</span>' +
                             '<span class="kry-notif-meta">' + meta + '</span>' +
@@ -1278,12 +1281,14 @@
                             'Accept': 'application/json',
                             'X-CSRF-TOKEN': CSRF
                         }
-                    }).catch(function () {});
+                    }).then(function (res) {
+                        if (!res.ok) refresh();
+                    }).catch(function () { refresh(); });
                 });
             }
 
             // Klik satu notifikasi: tandai dibaca, lalu ikuti tautan
-            // menuju halaman Kunjungan Tamu.
+            // tujuan item (tamu/berita/pengumuman/link kerja).
             if (list) {
                 list.addEventListener('click', function (e) {
                     var item = e.target.closest ? e.target.closest('.kry-notif-item') : null;
@@ -1292,8 +1297,11 @@
                     var id = item.getAttribute('data-notif-id');
                     if (!id) return;
 
+                    var wasUnread = item.classList.contains('is-unread');
                     item.classList.remove('is-unread');
-                    applyUnread((parseInt(badge ? badge.textContent : '0', 10) || 0) - 1);
+                    if (wasUnread) {
+                        applyUnread((parseInt(badge ? badge.textContent : '0', 10) || 0) - 1);
+                    }
 
                     fetch(READ_URL_TPL.replace('__ID__', encodeURIComponent(id)), {
                         method: 'POST',
@@ -1303,7 +1311,13 @@
                             'X-CSRF-TOKEN': CSRF
                         },
                         keepalive: true
-                    }).catch(function () {});
+                    }).then(function (res) {
+                        return res.ok ? res.json() : null;
+                    }).then(function (data) {
+                        if (data && typeof data.unread_count === 'number') {
+                            applyUnread(data.unread_count);
+                        }
+                    }).catch(function () { /* biarkan state optimistis; refresh saat dibuka */ });
                 });
             }
 
@@ -1316,6 +1330,34 @@
             });
 
             window.addEventListener('resize', close);
+
+            // Polling ringan agar badge & daftar tetap segar selama tab aktif,
+            // serta sinkron setelah halaman berubah lewat client-side router.
+            var timer = null;
+            var INTERVAL = 60000;
+
+            function stopPolling() {
+                if (timer) {
+                    clearInterval(timer);
+                    timer = null;
+                }
+            }
+
+            function startPolling() {
+                stopPolling();
+                if (document.hidden) return;
+                refresh();
+                timer = setInterval(refresh, INTERVAL);
+            }
+
+            startPolling();
+            document.addEventListener('pt:after-swap', refresh);
+            document.addEventListener('visibilitychange', function () {
+                if (document.hidden) stopPolling();
+                else startPolling();
+            });
+            window.addEventListener('online', refresh);
+            window.addEventListener('pagehide', stopPolling);
         })();
     </script>
 

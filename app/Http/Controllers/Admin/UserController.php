@@ -561,8 +561,14 @@ class UserController extends Controller
         }
 
         // Jika tidak diizinkan ubah role, paksa role tetap role lama.
+        // Akun legacy bisa punya nama role (kolom string) tanpa role_id →
+        // cari fallback berdasarkan nama agar tidak null pointer saat update.
         if (! $actorMayChangeRole) {
-            $requestedRole = $user->role ? Role::find($user->role_id) : null;
+            $requestedRole = $user->role_id ? Role::find($user->role_id) : null;
+
+            if ($requestedRole === null && $user->role) {
+                $requestedRole = Role::query()->where('name', $user->role)->first();
+            }
         }
 
         $role = $requestedRole;
@@ -649,13 +655,19 @@ class UserController extends Controller
             unset($validated['password']);
         }
 
-        $validated['role_id'] = $role->id;
-        $validated['role']    = $role->name;
+        // Role yang tidak ditemukan (akun legacy tanpa role_id/pivot/padanan)
+        // dipertahankan apa adanya — jangan menimpa dengan null.
+        if ($role !== null) {
+            $validated['role_id'] = $role->id;
+            $validated['role']    = $role->name;
+        }
 
         $user->update($validated);
 
         // Pastikan pivot role_user mengikuti perubahan role.
-        $user->roles()->sync([$role->id]);
+        if ($role !== null) {
+            $user->roles()->sync([$role->id]);
+        }
 
         // DIRECT PERMISSION — sinkronkan matriks hak akses per akun.
         // HANYA Super Admin / Admin utama yang boleh mengubah direct

@@ -6,24 +6,36 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * TamuNotifikasi — pemberitahuan kunjungan tamu untuk satu akun
- * karyawan (Portal Karyawan).
+ * TamuNotifikasi — pemberitahuan lonceng Portal Karyawan untuk satu
+ * akun (kunjungan tamu, berita, pengumuman, dan link kerja).
  *
- * Dibuat otomatis oleh TamuObserver saat data tamu baru dicatat dan
- * tamu tersebut menunjuk akun karyawan (relasi orang_ditemui_user_id,
- * kecocokan nama, atau unit tujuan).
+ * Nama tabel/model dipertahankan dari fitur notifikasi kunjungan tamu
+ * agar data lama tetap kompatibel; jenis notifikasi dibedakan lewat
+ * kolom `type` dan referensi `source_type`/`source_id`.
  */
 class TamuNotifikasi extends Model
 {
+    public const TYPE_TAMU = 'tamu';
+    public const TYPE_BERITA = 'berita';
+    public const TYPE_PENGUMUMAN = 'pengumuman';
+    public const TYPE_LINK = 'link';
+
     protected $table = 'tamu_notifikasis';
 
     protected $fillable = [
         'user_id',
         'tamu_id',
+        'type',
+        'source_type',
+        'source_id',
+        'title',
+        'body',
+        'url',
         'read_at',
     ];
 
     protected $casts = [
+        'source_id' => 'integer',
         'read_at' => 'datetime',
     ];
 
@@ -33,7 +45,7 @@ class TamuNotifikasi extends Model
         return $this->belongsTo(User::class);
     }
 
-    /** Data kunjungan tamu yang diberitahukan. */
+    /** Data kunjungan tamu yang diberitahukan (khusus type=tamu). */
     public function tamu(): BelongsTo
     {
         return $this->belongsTo(Tamu::class, 'tamu_id');

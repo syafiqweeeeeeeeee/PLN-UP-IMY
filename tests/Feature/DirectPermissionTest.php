@@ -349,6 +349,43 @@ class DirectPermissionTest extends TestCase
         $this->assertFalse($user->hasDirectPermission('tamu.delete'));
     }
 
+    /**
+     * REGRESI NULL POINTER: akun legacy dengan kolom role (string) tetapi
+     * role_id & pivot role_user kosong tetap bisa menyimpan edit profilnya.
+     */
+    public function test_self_edit_legacy_account_without_role_id_does_not_error(): void
+    {
+        $this->seed(PermissionSeeder::class);
+        $role = Role::where('name', 'Admin Bidang')->firstOrFail();
+
+        $user = User::factory()->create([
+            'role'           => 'Admin Bidang',
+            'role_id'        => null,
+            'department'     => 'operasi',
+            'department_id'  => Department::byCode('operasi')->id,
+            'sub_department' => 'asmen_prod_a',
+        ]);
+
+        $this->actingAs($user)
+            ->put(route('admin.users.update', $user), [
+                'name'                  => 'Nama Legacy Diperbarui',
+                'nid'                   => $user->nid,
+                'email'                 => $user->email,
+                'password'              => '',
+                'password_confirmation' => '',
+                'no_hp'                 => '081234567890',
+                'alamat'                => 'Indramayu',
+            ])
+            ->assertRedirect(route('admin.users.index'));
+
+        $user->refresh();
+        $this->assertSame('Nama Legacy Diperbarui', $user->name);
+        $this->assertSame('Admin Bidang', $user->role);
+        // Fallback nama role menemukan baris Role → role_id disinkronkan.
+        $this->assertSame($role->id, $user->role_id);
+        $this->assertTrue($user->roles()->where('roles.id', $role->id)->exists());
+    }
+
     public function test_update_password_optional(): void
     {
         $admin = $this->superAdmin();

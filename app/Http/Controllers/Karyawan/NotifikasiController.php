@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * NotifikasiController (Portal Karyawan) — endpoint lonceng notifikasi
- * kunjungan tamu di header portal.
+ * Portal Karyawan (tamu, berita, pengumuman, link kerja) di header portal.
  *
  * index():     JSON daftar notifikasi terbaru + jumlah belum dibaca
  *              (dipakai JS saat dropdown dibuka / polling ringan).
@@ -49,7 +49,17 @@ class NotifikasiController extends Controller
             ]);
         }
 
-        return redirect()->route('karyawan.kunjungan-tamu');
+        return redirect()->to($notifikasi->url ?: $this->fallbackUrl($notifikasi));
+    }
+
+    private function fallbackUrl(TamuNotifikasi $notifikasi): string
+    {
+        return match ($notifikasi->type) {
+            TamuNotifikasi::TYPE_BERITA, TamuNotifikasi::TYPE_PENGUMUMAN => route('karyawan.informasi'),
+            TamuNotifikasi::TYPE_LINK => route('karyawan.link'),
+            TamuNotifikasi::TYPE_TAMU => route('karyawan.kunjungan-tamu'),
+            default => route('karyawan.dashboard'),
+        };
     }
 
     public function bacaSemua(Request $request): JsonResponse|RedirectResponse

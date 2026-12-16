@@ -11,8 +11,12 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Tamu;
 use App\Models\User;
+use App\Models\WorkLink;
+use App\Observers\AnnouncementObserver;
 use App\Observers\NameMarkerObserver;
+use App\Observers\NewsObserver;
 use App\Observers\TamuObserver;
+use App\Observers\WorkLinkObserver;
 use App\Services\PublicPageCache;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Schema;
@@ -46,6 +50,12 @@ class AppServiceProvider extends ServiceProvider
         // (form publik, input admin, maupun portal) langsung dikirim ke
         // akun karyawan yang dituju — lihat TamuNotifikasiService.
         Tamu::observe(TamuObserver::class);
+
+        // Notifikasi Portal Karyawan untuk konten & link kerja — hanya ke
+        // akun yang masuk cakupan target/hak akses item tersebut.
+        News::observe(NewsObserver::class);
+        Announcement::observe(AnnouncementObserver::class);
+        WorkLink::observe(WorkLinkObserver::class);
 
         // View paginasi kustom di resources/views/vendor/pagination
         // (markup Bootstrap — layout app & admin memuat Bootstrap 5).

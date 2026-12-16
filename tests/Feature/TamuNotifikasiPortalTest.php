@@ -125,8 +125,8 @@ class TamuNotifikasiPortalTest extends TestCase
         $response->assertOk()
             ->assertSee('kryNotifBtn', false)
             ->assertSee('kryNotifBadge', false)
-            ->assertSee('Notifikasi Kunjungan')
-            ->assertSee('Baca semua')
+            ->assertSee('Notifikasi')
+            ->assertSee('Tandai semua dibaca')
             ->assertSee('Lihat semua kunjungan')
             // Isi dropdown: nama tamu, instansi, keperluan, waktu.
             ->assertSee('Budi Santoso')
@@ -235,6 +235,28 @@ class TamuNotifikasiPortalTest extends TestCase
         // Simulasi lingkungan yang belum menjalankan migrasi.
         \Illuminate\Support\Facades\Schema::shouldReceive('hasTable')
             ->with('tamu_notifikasis')
+            ->andReturn(false);
+
+        $service = app(\App\Services\TamuNotifikasiService::class);
+
+        $this->assertSame(0, $service->jumlahBelumDibaca($user));
+        $this->assertSame(
+            ['items' => [], 'unread_count' => 0],
+            $service->untukUser($user)
+        );
+    }
+
+    public function test_service_tetap_aman_bila_kolom_migrasi_notifikasi_belum_ada(): void
+    {
+        $user = $this->karyawanUser();
+        $this->tamu();
+
+        // Tabel lama (sebelum migrasi 2026_12_16) belum punya kolom type.
+        \Illuminate\Support\Facades\Schema::shouldReceive('hasTable')
+            ->with('tamu_notifikasis')
+            ->andReturn(true);
+        \Illuminate\Support\Facades\Schema::shouldReceive('hasColumn')
+            ->with('tamu_notifikasis', 'type')
             ->andReturn(false);
 
         $service = app(\App\Services\TamuNotifikasiService::class);
