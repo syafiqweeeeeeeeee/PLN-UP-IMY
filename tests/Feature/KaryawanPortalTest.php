@@ -474,7 +474,11 @@ class KaryawanPortalTest extends TestCase
             ->assertOk()
             ->assertSee('Naufal Adzmi')
             ->assertSee('Informasi Akun')
-            ->assertSee('Pengaturan Akun');
+            ->assertDontSee('Pengaturan Akun')
+            ->assertSee('Ganti Kata Sandi')
+            ->assertSee('id="passwordModal"', false)
+            ->assertSee('data-close-password', false)
+            ->assertDontSee('data-open-on-load="1"', false);
 
         $this->actingAs($user)->put(route('karyawan.profil.update'), [
             'name'   => 'Naufal Adzmi Update',
@@ -521,6 +525,26 @@ class KaryawanPortalTest extends TestCase
         ])->assertSessionHasErrors('current_password');
 
         $this->assertTrue(\Illuminate\Support\Facades\Hash::check('passwordlama', $user->fresh()->password));
+    }
+
+    public function test_modal_kata_sandi_terbuka_otomatis_saat_error_validasi(): void
+    {
+        $user = $this->karyawanUser(['password' => 'passwordlama']);
+
+        $this->actingAs($user)
+            ->from(route('karyawan.profil'))
+            ->followingRedirects()
+            ->put(route('karyawan.profil.update'), [
+                'name'             => 'Naufal Adzmi',
+                'no_hp'            => '081234567890',
+                'alamat'           => 'Indramayu, Jawa Barat',
+                'current_password' => 'salah total',
+                'password'         => 'passwordbaru99',
+                'password_confirmation' => 'passwordbaru99',
+            ])
+            ->assertOk()
+            ->assertSee('data-open-on-load="1"', false)
+            ->assertSee('Password saat ini tidak sesuai.');
     }
 
     /* =========================================================

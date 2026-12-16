@@ -18,8 +18,8 @@ use Tests\TestCase;
  *   users.view yang diberikan lewat Edit Role) → boleh masuk /admin;
  *   route tetap dijaga permission masing-masing, sidebar hanya menampilkan
  *   menu yang lolos @can.
- * - Tautan "Panel Admin" di nav portal hanya tampil untuk karyawan
- *   ber-permission ekstra.
+ * - Tautan "Panel Admin" di nav portal sudah dihapus; akun karyawan
+ *   tidak lagi melihat tautan tersebut meski punya permission ekstra.
  */
 class KaryawanAdminAccessTest extends TestCase
 {
@@ -91,7 +91,7 @@ class KaryawanAdminAccessTest extends TestCase
             ->assertSee('Daftar Role');
     }
 
-    public function test_portal_shows_panel_admin_link_only_for_extra_permission(): void
+    public function test_portal_does_not_show_panel_admin_link_for_any_karyawan(): void
     {
         $plain = $this->plainKaryawan();
 
@@ -105,7 +105,64 @@ class KaryawanAdminAccessTest extends TestCase
         $this->actingAs($extra)
             ->get(route('karyawan.dashboard'))
             ->assertOk()
-            ->assertSee('Panel Admin');
+            ->assertDontSee('Panel Admin');
+    }
+
+    public function test_portal_admin_dropdown_shows_all_features_when_security_role_has_all_permissions(): void
+    {
+        $this->seed(\Database\Seeders\PermissionSeeder::class);
+
+        $security = Role::where('name', User::SECURITY_ROLE)->firstOrFail();
+        $security->update(['dashboard' => Role::DASHBOARD_KARYAWAN]);
+        $security->permissions()->sync(Permission::pluck('id')->all());
+
+        $user = User::factory()->create(['role' => User::SECURITY_ROLE]);
+        $user->role_id = $security->id;
+        $user->save();
+        $user->roles()->sync([$security->id]);
+
+        $response = $this->actingAs($user)->get(route('karyawan.dashboard'));
+
+        $response->assertOk()
+            ->assertSee('Dashboard Admin')
+            ->assertSee('Kelola Berita')
+            ->assertSee('Kelola Pengumuman')
+            ->assertSee('Kelola Galeri')
+            ->assertSee('Data Tamu')
+            ->assertSee('Hari Libur')
+            ->assertSee('Pengguna')
+            ->assertSee('Link Kerja')
+            ->assertSee('Data Karyawan')
+            ->assertSee('Master Bidang')
+            ->assertSee('Master Jabatan')
+            ->assertSee('Log Aktivitas')
+            ->assertSee('Role / Hak Akses');
+
+        // Role Security dengan semua permission tetap bisa membuka panel admin.
+        $this->actingAs($user)->get(route('admin.roles.index'))->assertOk();
+    }
+
+    public function test_portal_admin_dropdown_hides_menus_without_permission(): void
+    {
+        $this->seed(\Database\Seeders\PermissionSeeder::class);
+
+        $security = Role::where('name', User::SECURITY_ROLE)->firstOrFail();
+        $security->update(['dashboard' => Role::DASHBOARD_KARYAWAN]);
+        $security->permissions()->sync(
+            Permission::whereIn('name', ['dashboard.view', 'tamu.view'])->pluck('id')->all()
+        );
+
+        $user = User::factory()->create(['role' => User::SECURITY_ROLE]);
+        $user->role_id = $security->id;
+        $user->save();
+        $user->roles()->sync([$security->id]);
+
+        $this->actingAs($user)->get(route('karyawan.dashboard'))
+            ->assertOk()
+            ->assertSee('Data Tamu')
+            ->assertDontSee('Kelola Berita')
+            ->assertDontSee('Role / Hak Akses')
+            ->assertDontSee('Log Aktivitas');
     }
 
     public function test_portal_nav_management_items_follow_permission(): void

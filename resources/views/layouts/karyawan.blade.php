@@ -221,6 +221,14 @@
             display: block;
         }
 
+        /* Menu admin bisa banyak (sesuai permission) — batasi tinggi
+           agar daftar dapat digulir dan tidak terpotong viewport. */
+        .kry-dropdown-admin {
+            min-width: 240px;
+            max-height: min(70vh, 560px);
+            overflow-y: auto;
+        }
+
         @keyframes kryDropdownFade {
             from { opacity: 0; transform: translateY(-6px); }
             to { opacity: 1; transform: translateY(0); }
@@ -849,8 +857,33 @@
                      luar baseline (mis. users.view) yang membuka Panel Admin.
                      Setiap item di dalamnya tetap dijaga @can masing-masing,
                      sehingga menu tanpa permission tidak ikut tampil. --}}
-                @if (auth()->user()?->hasExtraKaryawanPermission()
-                     || auth()->user()?->canAny(['news.view', 'announcements.view', 'galleries.view', 'tamu.view']))
+                @php
+                    /* Menu dropdown mengikuti permission akun (sama dengan
+                       sidebar admin). Semua fitur yang dicentang pada role
+                       muncul di sini; menu tanpa permission disembunyikan. */
+                    $portalAdminMenus = [
+                        ['permission' => 'dashboard.view', 'label' => 'Dashboard Admin', 'route' => 'admin.dashboard', 'icon' => 'fa-gauge-high'],
+                        ['permission' => 'news.view', 'label' => 'Kelola Berita', 'route' => 'karyawan.news.index', 'icon' => 'fa-newspaper'],
+                        ['permission' => 'news.create', 'label' => 'Buat Berita Baru', 'route' => 'karyawan.news.create', 'icon' => 'fa-plus'],
+                        ['permission' => 'announcements.view', 'label' => 'Kelola Pengumuman', 'route' => 'karyawan.announcements.index', 'icon' => 'fa-bullhorn'],
+                        ['permission' => 'announcements.create', 'label' => 'Buat Pengumuman', 'route' => 'karyawan.announcements.create', 'icon' => 'fa-plus'],
+                        ['permission' => 'galleries.view', 'label' => 'Kelola Galeri', 'route' => 'karyawan.galeri.index', 'icon' => 'fa-images'],
+                        ['permission' => 'tamu.view', 'label' => 'Data Tamu', 'route' => 'karyawan.tamu.index', 'icon' => 'fa-id-card'],
+                        ['permission' => 'hari_libur.view', 'label' => 'Hari Libur', 'route' => 'admin.hari-libur.index', 'icon' => 'fa-calendar-xmark'],
+                        ['permission' => 'users.view', 'label' => 'Pengguna', 'route' => 'admin.users.index', 'icon' => 'fa-users'],
+                        ['permission' => 'work_links.view', 'label' => 'Link Kerja', 'route' => 'admin.work-links.index', 'icon' => 'fa-link'],
+                        ['permission' => 'karyawan_data.view', 'label' => 'Data Karyawan', 'route' => 'admin.karyawan_data.index', 'icon' => 'fa-users-gear'],
+                        ['permission' => 'master_bidang.view', 'label' => 'Master Bidang', 'route' => 'admin.master_bidang.index', 'icon' => 'fa-sitemap'],
+                        ['permission' => 'master_jabatan.view', 'label' => 'Master Jabatan', 'route' => 'admin.master_jabatan.index', 'icon' => 'fa-user-tie'],
+                        ['permission' => 'activity_logs.view', 'label' => 'Log Aktivitas', 'route' => 'admin.activity-logs.index', 'icon' => 'fa-clipboard-list'],
+                        ['permission' => 'roles.view', 'label' => 'Role / Hak Akses', 'route' => 'admin.roles.index', 'icon' => 'fa-user-tag'],
+                    ];
+                    $portalAdminMenus = array_values(array_filter(
+                        $portalAdminMenus,
+                        fn ($item) => auth()->user()?->can($item['permission'])
+                    ));
+                @endphp
+                @if (count($portalAdminMenus) > 0)
                 <div class="kry-dropdown-wrap">
                     <button type="button" class="kry-nav-btn" id="adminAccessBtn"
                             aria-haspopup="true" aria-expanded="false" aria-label="Akses Admin">
@@ -864,49 +897,12 @@
                             <span>Hak Akses Admin Anda</span>
                         </div>
                         <div class="kry-dropdown-divider"></div>
-                        @can('news.view')
-                            <a href="{{ route('karyawan.news.index') }}"
+                        @foreach ($portalAdminMenus as $menu)
+                            <a href="{{ route($menu['route']) }}"
                                class="kry-dropdown-item" role="menuitem">
-                                <i class="fas fa-newspaper"></i> Kelola Berita
+                                <i class="fas {{ $menu['icon'] }}"></i> {{ $menu['label'] }}
                             </a>
-                        @endcan
-                        @can('news.create')
-                            <a href="{{ route('karyawan.news.create') }}"
-                               class="kry-dropdown-item" role="menuitem">
-                                <i class="fas fa-plus" style="width:1.25rem;font-size:0.95rem;color:var(--ink-muted, #6b7280);"></i> Buat Berita Baru
-                            </a>
-                        @endcan
-                        @can('announcements.view')
-                            <a href="{{ route('karyawan.announcements.index') }}"
-                               class="kry-dropdown-item" role="menuitem">
-                                <i class="fas fa-bullhorn"></i> Kelola Pengumuman
-                            </a>
-                        @endcan
-                        @can('announcements.create')
-                            <a href="{{ route('karyawan.announcements.create') }}"
-                               class="kry-dropdown-item" role="menuitem">
-                                <i class="fas fa-plus" style="width:1.25rem;font-size:0.95rem;color:var(--ink-muted, #6b7280);"></i> Buat Pengumuman
-                            </a>
-                        @endcan
-                        @can('galleries.view')
-                            <a href="{{ route('karyawan.galeri.index') }}"
-                               class="kry-dropdown-item" role="menuitem">
-                                <i class="fas fa-images"></i> Kelola Galeri
-                            </a>
-                        @endcan
-                        @can('tamu.view')
-                            <a href="{{ route('karyawan.tamu.index') }}"
-                               class="kry-dropdown-item {{ request()->routeIs('karyawan.tamu.*') ? 'active-route' : '' }}" role="menuitem">
-                                <i class="fas fa-id-card"></i> Data Tamu
-                            </a>
-                        @endcan
-                        <div class="kry-dropdown-divider"></div>
-                        @if (auth()->user()?->hasExtraKaryawanPermission())
-                            <a href="{{ route('admin.dashboard') }}" target="_blank" rel="noopener"
-                               class="kry-dropdown-item kry-dropdown-admin-full" role="menuitem">
-                                <i class="fas fa-gauge-high"></i> Panel Admin (Lengkap)
-                            </a>
-                        @endif
+                        @endforeach
                     </div>
                 </div>
                 @endif
@@ -999,12 +995,6 @@
                         <div class="kry-dropdown-divider"></div>
                         <a href="{{ route('karyawan.profil') }}" class="kry-dropdown-item" role="menuitem">
                             <i class="fas fa-user" aria-hidden="true"></i> Profil Saya
-                        </a>
-                        {{-- data-no-router: biar browser memuat halaman lalu
-                             menggulir ke bagian ubah kata sandi (#keamanan). --}}
-                        <a href="{{ route('karyawan.profil') }}#keamanan" class="kry-dropdown-item"
-                           role="menuitem" data-no-router>
-                            <i class="fas fa-gear" aria-hidden="true"></i> Pengaturan Akun
                         </a>
                         <div class="kry-dropdown-divider"></div>
                         <form method="POST" action="{{ route('logout') }}">
