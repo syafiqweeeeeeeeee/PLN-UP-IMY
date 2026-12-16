@@ -211,7 +211,7 @@ class TamuController extends Controller
             // Input manual admin: satu berkas pendukung (opsional) dengan
             // format gabungan — selaras form registrasi publik
             'dokumen' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,zip,rar,jpg,jpeg,png', 'max:10240'],
-            'tujuan_ditemui' => ['required', 'string', 'max:150'],
+            'tujuan_ditemui' => ['required', 'string', 'max:150', new \App\Rules\OrganizationName()],
             // Jabatan orang yang ditemui — opsional, tetapi bila diisi
             // divalidasi terhadap master jabatan selaras form publik.
             'jabatan_ditemui' => [
@@ -260,8 +260,6 @@ class TamuController extends Controller
             'instansi.required' => 'Perusahaan / instansi wajib diisi.',
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
-            'no_hp.regex' => 'Format No. WhatsApp / HP tidak valid.',
-            'nama.regex' => "Nama lengkap hanya boleh berisi huruf, angka, spasi, tanda strip (-), dan tanda petik ('). Karakter simbol lainnya tidak diperbolehkan.",
             'dokumen.mimes' => 'Dokumen harus berformat PDF, DOC, DOCX, XLS, XLSX, ZIP, RAR, JPG, JPEG, atau PNG.',
             'dokumen.max' => 'Ukuran dokumen maksimal :max kilobyte (10MB).',
             'tanggal_kunjungan.required' => 'Tanggal kunjungan wajib diisi.',
@@ -434,7 +432,7 @@ class TamuController extends Controller
             'no_hp' => ['required', 'string', 'max:25', new \App\Rules\PhoneNumber()],
             'email' => ['required', 'email', 'max:150'],
             'dokumen' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,zip,rar,jpg,jpeg,png', 'max:10240'],
-            'tujuan_ditemui' => ['required', 'string', 'max:150'],
+            'tujuan_ditemui' => ['required', 'string', 'max:150', new \App\Rules\OrganizationName()],
             // Jabatan orang yang ditemui — opsional, tetapi bila diisi
             // divalidasi terhadap master jabatan selaras form publik.
             'jabatan_ditemui' => [
@@ -485,8 +483,6 @@ class TamuController extends Controller
             'instansi.required' => 'Perusahaan / instansi wajib diisi.',
             'email.required' => 'Email wajib diisi.',
             'email.email' => 'Format email tidak valid.',
-            'no_hp.regex' => 'Format No. WhatsApp / HP tidak valid.',
-            'nama.regex' => "Nama lengkap hanya boleh berisi huruf, angka, spasi, tanda strip (-), dan tanda petik ('). Karakter simbol lainnya tidak diperbolehkan.",
             'dokumen.mimes' => 'Dokumen harus berformat PDF, DOC, DOCX, XLS, XLSX, ZIP, RAR, JPG, JPEG, atau PNG.',
             'dokumen.max' => 'Ukuran dokumen maksimal :max kilobyte (10MB).',
             'tanggal_kunjungan.required' => 'Tanggal kunjungan wajib diisi.',

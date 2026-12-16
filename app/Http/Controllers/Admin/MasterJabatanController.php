@@ -172,7 +172,7 @@ class MasterJabatanController extends Controller
     private function validatePayload(Request $request, ?Jabatan $jabatan = null): array
     {
         $validated = $request->validate([
-            'nama'      => ['required', 'string', 'max:100'],
+            'nama'      => ['required', 'string', 'max:100', new \App\Rules\OrganizationName()],
             'bidang_id' => ['required', 'integer', 'exists:bidangs,id'],
             'parent_id' => ['nullable', 'integer', 'exists:jabatans,id'],
         ], [

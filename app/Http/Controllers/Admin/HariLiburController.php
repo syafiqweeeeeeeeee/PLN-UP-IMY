@@ -49,7 +49,7 @@ class HariLiburController extends Controller
         $validated = $request->validate([
             'tanggal'    => ['required', 'date', 'unique:hari_liburs,tanggal', 'after_or_equal:today'],
             'tipe'       => ['required', 'in:' . implode(',', HariLibur::TIPE_LIST)],
-            'keterangan' => ['required', 'string', 'max:150'],
+            'keterangan' => ['required', 'string', 'max:150', new \App\Rules\SafeText()],
         ], [
             'tanggal.required'          => 'Tanggal wajib diisi.',
             'tanggal.date'              => 'Tanggal tidak valid.',
@@ -80,7 +80,7 @@ class HariLiburController extends Controller
         $validated = $request->validate([
             'tanggal'    => ['required', 'date', 'unique:hari_liburs,tanggal,' . $hariLibur->id],
             'tipe'       => ['required', 'in:' . implode(',', HariLibur::TIPE_LIST)],
-            'keterangan' => ['required', 'string', 'max:150'],
+            'keterangan' => ['required', 'string', 'max:150', new \App\Rules\SafeText()],
         ], [
             'tanggal.required' => 'Tanggal wajib diisi.',
             'tanggal.date'     => 'Tanggal tidak valid.',

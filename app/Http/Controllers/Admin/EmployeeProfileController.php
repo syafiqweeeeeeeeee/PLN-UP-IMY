@@ -92,7 +92,7 @@ class EmployeeProfileController extends Controller
         Gate::authorize('karyawan_data.view');
 
         $validated = $request->validate([
-            'nid' => ['required', 'string', 'max:30'],
+            'nid' => ['required', 'string', 'max:30', new \App\Rules\Identifier()],
             'user_id' => ['nullable', 'integer', 'min:1'],
         ]);
 
@@ -175,26 +175,27 @@ class EmployeeProfileController extends Controller
                 'nullable',
                 'string',
                 'max:30',
+                new \App\Rules\Identifier(),
                 Rule::unique('employee_profiles', 'nid')->ignore($profileId),
             ],
-            'nama' => ['nullable', 'string', 'max:150'],
+            'nama' => ['nullable', 'string', 'max:150', new \App\Rules\PersonName()],
 
-            'unit' => ['nullable', 'string', 'max:100'],
-            'bidang' => ['nullable', 'string', 'max:100'],
-            'jabatan' => ['nullable', 'string', 'max:100'],
-            'jenjang_jabatan' => ['nullable', 'string', 'max:50'],
-            'grade' => ['nullable', 'string', 'max:30'],
-            'organik' => ['nullable', 'string', 'max:100'],
-            'institusi' => ['nullable', 'string', 'max:100'],
+            'unit' => ['nullable', 'string', 'max:100', new \App\Rules\OrganizationName()],
+            'bidang' => ['nullable', 'string', 'max:100', new \App\Rules\OrganizationName()],
+            'jabatan' => ['nullable', 'string', 'max:100', new \App\Rules\OrganizationName()],
+            'jenjang_jabatan' => ['nullable', 'string', 'max:50', new \App\Rules\OrganizationName()],
+            'grade' => ['nullable', 'string', 'max:30', new \App\Rules\OrganizationName()],
+            'organik' => ['nullable', 'string', 'max:100', new \App\Rules\OrganizationName()],
+            'institusi' => ['nullable', 'string', 'max:100', new \App\Rules\OrganizationName()],
             'fte' => ['nullable', 'numeric', 'min:0', 'max:99'],
-            'mims' => ['nullable', 'string', 'max:50'],
+            'mims' => ['nullable', 'string', 'max:50', new \App\Rules\Identifier()],
 
-            'telp' => ['nullable', 'string', 'max:50'],
-            'hp' => ['nullable', 'string', 'max:50'],
+            'telp' => ['nullable', 'string', 'max:50', new \App\Rules\PhoneNumber()],
+            'hp' => ['nullable', 'string', 'max:50', new \App\Rules\PhoneNumber()],
             'email' => ['nullable', 'email', 'max:150'],
 
-            'tempat_lahir' => ['nullable', 'string', 'max:100'],
-            'agama' => ['nullable', 'string', 'max:30'],
+            'tempat_lahir' => ['nullable', 'string', 'max:100', new \App\Rules\OrganizationName()],
+            'agama' => ['nullable', 'string', 'max:30', new \App\Rules\OrganizationName()],
             'gender' => ['nullable', 'in:' . implode(',', array_keys(Karyawan::GENDERS))],
             'status_kawin' => ['nullable', 'in:' . implode(',', array_keys(Karyawan::STATUSES_KAWIN))],
         ], $dates);

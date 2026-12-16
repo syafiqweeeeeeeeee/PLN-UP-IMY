@@ -51,11 +51,13 @@ class ChangePasswordController extends Controller
                     $fail('Password sementara tidak sesuai.');
                 }
             }],
-            'password'         => ['required', 'string', 'min:8', 'confirmed', 'different:current_password'],
+            // Simbol tetap diizinkan; batasi panjang aman 8–72 karakter.
+            'password'         => ['required', 'string', 'min:8', 'max:72', 'confirmed', 'different:current_password'],
         ], [
             'current_password.required'  => 'Password sementara wajib diisi.',
             'password.required'          => 'Password baru wajib diisi.',
             'password.min'               => 'Password baru minimal 8 karakter.',
+            'password.max'               => 'Password baru maksimal 72 karakter.',
             'password.confirmed'         => 'Konfirmasi password baru tidak cocok.',
             'password.different'         => 'Password baru harus berbeda dari password sementara.',
         ]);

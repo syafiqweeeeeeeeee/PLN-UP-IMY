@@ -35,7 +35,7 @@ class SettingsController extends Controller
     public function updateProfile(Request $request)
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255', new \App\Rules\PersonName()],
         ], [
             'name.required' => 'Nama Tampilan wajib diisi.',
             'name.max'      => 'Nama Tampilan maksimal 255 karakter.',
@@ -93,12 +93,14 @@ class SettingsController extends Controller
                     $fail('Kata sandi saat ini tidak sesuai.');
                 }
             }],
-            'password'         => ['required', 'confirmed', Password::min(8)],
+            // Simbol seperti !@#$%^&* tetap diizinkan; batasi panjang 8–72.
+            'password'         => ['required', 'string', 'confirmed', Password::min(8)->max(72)],
         ], [
             'current_password.required'  => 'Kata sandi saat ini wajib diisi.',
             'password.required' => 'Kata sandi baru wajib diisi.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
             'password.min'      => 'Kata sandi baru minimal 8 karakter.',
+            'password.max'      => 'Kata sandi baru maksimal 72 karakter.',
         ]);
 
         $user->update(['password' => Hash::make($validated['password'])]);

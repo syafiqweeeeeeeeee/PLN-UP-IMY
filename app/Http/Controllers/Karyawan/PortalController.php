@@ -250,10 +250,11 @@ class PortalController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
-            'no_hp'    => ['required', 'string', 'max:20'],
-            'alamat'   => ['required', 'string', 'max:500'],
-            'password' => ['nullable', 'confirmed', 'min:8'],
+            'name'     => ['required', 'string', 'max:255', new \App\Rules\PersonName()],
+            'no_hp'    => ['required', 'string', 'max:20', new \App\Rules\PhoneNumber()],
+            'alamat'   => ['required', 'string', 'max:500', new \App\Rules\SafeText()],
+            // Password: simbol bebas, panjang dibatasi 8–72 (batas bcrypt).
+            'password' => ['nullable', 'string', 'confirmed', 'min:8', 'max:72'],
         ]);
 
         $data = [

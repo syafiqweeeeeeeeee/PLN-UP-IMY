@@ -138,6 +138,10 @@ final class XlsxWriter
             return '';
         }
 
+        // Netralkan formula injection (=, +, -, @, tab, CR) dengan apostrof
+        // literal sebelum di-escape sebagai teks XML (bukan formula Excel).
+        $text = (string) \App\Support\InputGuard::neutralizeSpreadsheetCell($text);
+
         return '<c r="'.$reference.'" t="inlineStr"'.$styleAttribute.'>'
             .'<is><t xml:space="preserve">'.self::escape($text).'</t></is></c>';
     }

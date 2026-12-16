@@ -206,7 +206,7 @@ class MasterBidangController extends Controller
         }
 
         $validated = $request->validate([
-            'nama'      => ['required', 'string', 'max:100'],
+            'nama'      => ['required', 'string', 'max:100', new \App\Rules\OrganizationName()],
             'parent_id' => ['nullable', 'integer', 'exists:bidangs,id'],
             'department_code'     => ['nullable', 'string', 'max:50', 'in:' . $departmentCodes],
             'sub_department_code' => ['nullable', 'string', 'max:50', 'in:' . $subCodes],

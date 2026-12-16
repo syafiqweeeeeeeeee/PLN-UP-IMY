@@ -75,8 +75,8 @@ class RoleController extends Controller
         Gate::authorize('roles.create');
 
         $validated = $request->validate([
-            'name'        => ['required', 'string', 'max:100', 'regex:/^[\p{L}\p{N} .,&()\/_-]+$/u', 'unique:roles,name'],
-            'description' => ['nullable', 'string', 'max:255'],
+            'name'        => ['required', 'string', 'max:100', 'regex:/^[\p{L}\p{N}][\p{L}\p{N} .,()\/_-]*$/u', 'unique:roles,name'],
+            'description' => ['nullable', 'string', 'max:255', new \App\Rules\SafeText()],
             'status'      => ['required', 'in:active,inactive'],
             // Dashboard setelah login: admin (panel) / karyawan (portal).
             // Opsional agar payload lama tetap diterima → default admin.
@@ -129,8 +129,8 @@ class RoleController extends Controller
 
         $validated = $request->validate([
             // Role Dasar: nama dikunci (tidak boleh diganti).
-            'name'          => ['required', 'string', 'max:100', 'regex:/^[\p{L}\p{N} .,&()\/_-]+$/u', $isBaseRole ? "in:{$role->name}" : 'unique:roles,name,' . $role->id],
-            'description'   => ['nullable', 'string', 'max:255'],
+            'name'          => ['required', 'string', 'max:100', 'regex:/^[\p{L}\p{N}][\p{L}\p{N} .,()\/_-]*$/u', $isBaseRole ? "in:{$role->name}" : 'unique:roles,name,' . $role->id],
+            'description'   => ['nullable', 'string', 'max:255', new \App\Rules\SafeText()],
             'status'        => ['required', 'in:active,inactive'],
             'dashboard'     => ['nullable', 'in:admin,karyawan'],
             'permissions'   => ['nullable', 'array'],

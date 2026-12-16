@@ -160,8 +160,8 @@ class GuestRegistrationController extends Controller
     public function getPegawai(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'bidang'  => ['required', 'string', 'max:100'],
-            'jabatan' => ['required', 'string', 'max:100'],
+            'bidang'  => ['required', 'string', 'max:100', new \App\Rules\OrganizationName()],
+            'jabatan' => ['required', 'string', 'max:100', new \App\Rules\OrganizationName()],
         ]);
 
         $bidang = trim($data['bidang']);

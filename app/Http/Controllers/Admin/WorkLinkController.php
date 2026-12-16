@@ -340,10 +340,52 @@ class WorkLinkController extends Controller
         $subCodes    = array_merge(...array_map('array_keys', array_values(User::SUB_DEPARTMENTS)));
 
         $validated = $request->validate([
-            'title'       => ['required', 'string', 'max:255'],
-            'url'         => ['required', 'string', 'max:500'],
-            'description' => ['nullable', 'string', 'max:1000'],
-            'icon'        => ['nullable', 'string', 'max:60'],
+            'title'       => ['required', 'string', 'max:255', new \App\Rules\SafeText()],
+            'url'         => ['required', 'string', 'max:500', function (string $attribute, mixed $value, \Closure $fail) {
+                if (! is_string($value)) {
+                    $fail('URL Tujuan tidak valid.');
+
+                    return;
+                }
+
+                $url = trim($value);
+
+                if ($url === '' || preg_match("/[\x00-\x20<>\"']/", $url) === 1) {
+                    $fail('URL Tujuan mengandung karakter yang tidak diperbolehkan.');
+
+                    return;
+                }
+
+                if (preg_match('#^https?://#i', $url) === 1) {
+                    if (filter_var($url, FILTER_VALIDATE_URL) === false) {
+                        $fail('Format URL Tujuan tidak valid.');
+                    }
+
+                    return;
+                }
+
+                if (str_starts_with($url, '//')) {
+                    $fail('URL Tujuan tidak boleh diawali //.');
+
+                    return;
+                }
+
+                if (str_starts_with($url, '/') || str_starts_with($url, '#')) {
+                    return; // path relatif di dalam aplikasi / anchor halaman
+                }
+
+                if (preg_match('/^[a-z][a-z0-9+.-]*:/i', $url) === 1) {
+                    $fail('Skema URL hanya boleh http atau https.');
+
+                    return;
+                }
+
+                if (filter_var('https://' . $url, FILTER_VALIDATE_URL) === false) {
+                    $fail('Format URL Tujuan tidak valid.');
+                }
+            }],
+            'description' => ['nullable', 'string', 'max:1000', new \App\Rules\SafeText()],
+            'icon'        => ['nullable', 'string', 'max:60', 'regex:/^[A-Za-z0-9 _.-]+$/'],
             'category'    => ['required', 'in:' . WorkLink::CATEGORY_UMUM . ',' . WorkLink::CATEGORY_KHUSUS],
             // Bidang target dari MASTER BIDANG (form baru).
             'bidang_id'   => ['nullable', 'integer', 'exists:bidangs,id'],

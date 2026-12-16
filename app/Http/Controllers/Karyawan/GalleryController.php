@@ -45,9 +45,9 @@ class GalleryController extends Controller
         Gate::authorize('galleries.create');
 
         $validated = $request->validate([
-            'judul'            => ['required', 'string', 'max:255'],
+            'judul'            => ['required', 'string', 'max:255', new \App\Rules\SafeText()],
             'kategori'         => ['required', 'in:' . implode(',', Gallery::CATEGORIES)],
-            'deskripsi'        => ['nullable', 'string', 'max:2000'],
+            'deskripsi'        => ['nullable', 'string', 'max:2000', new \App\Rules\SafeText()],
             'file_gambar'      => ['required', 'image', 'mimes:png,jpg,jpeg', 'max:5120'],
             'tanggal_kegiatan' => ['required', 'date', 'before_or_equal:today'],
             'status'           => ['required', 'in:publikasi,draft'],
@@ -94,9 +94,9 @@ class GalleryController extends Controller
         Gate::authorize('galleries.edit');
 
         $validated = $request->validate([
-            'judul'            => ['required', 'string', 'max:255'],
+            'judul'            => ['required', 'string', 'max:255', new \App\Rules\SafeText()],
             'kategori'         => ['required', 'in:' . implode(',', Gallery::CATEGORIES)],
-            'deskripsi'        => ['nullable', 'string', 'max:2000'],
+            'deskripsi'        => ['nullable', 'string', 'max:2000', new \App\Rules\SafeText()],
             'file_gambar'      => ['nullable', 'image', 'mimes:png,jpg,jpeg', 'max:5120'],
             'tanggal_kegiatan' => ['required', 'date', 'before_or_equal:today'],
             'status'           => ['required', 'in:publikasi,draft'],

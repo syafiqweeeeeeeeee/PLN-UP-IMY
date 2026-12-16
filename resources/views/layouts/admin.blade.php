@@ -1123,8 +1123,8 @@
                         if (!group.items.length) return;
                         html += '<div class="topbar-search-group-label">' + escapeHtml(group.label) + '</div>';
                         group.items.forEach(function (item) {
-                            var icon = group.icon || 'fa-file-lines';
-                            html += '<a class="topbar-search-item" href="' + item.url + '">' +
+                            var icon = escapeHtml(group.icon || 'fa-file-lines');
+                            html += '<a class="topbar-search-item" href="' + escapeHtml(item.url) + '">' +
                                 '<i class="fas ' + icon + '"></i>' +
                                 '<span>' + escapeHtml(item.title) + '</span>' +
                                 '<span class="meta">' + escapeHtml(item.meta) + '</span>' +

@@ -44,11 +44,13 @@ class AnnouncementController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'title'        => ['required', 'string', 'max:255'],
+            'title'        => ['required', 'string', 'max:255', new \App\Rules\SafeText()],
             'category'     => ['required', 'in:umum,teknis,kepegawaian,keuangan,layanan'],
             'target_publication' => ['nullable', 'in:' . implode(',', Announcement::TARGETS)],
-            'excerpt'      => ['required', 'string', 'max:1000'],
-            'content'      => ['nullable', 'string'],
+            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
+            'target_audience' => ['nullable', 'in:umum,bidang'],
+            'excerpt'      => ['required', 'string', 'max:1000', new \App\Rules\SafeText()],
+            'content'      => ['nullable', 'string', 'max:50000', new \App\Rules\SafeText()],
             'is_published' => ['nullable', 'boolean'],
         ], [
             'target_publication.in'       => 'Target publikasi tidak valid.',
@@ -107,11 +109,13 @@ class AnnouncementController extends Controller
         $this->authorizeAnnouncementAccess($announcement);
 
         $validated = $request->validate([
-            'title'        => ['required', 'string', 'max:255'],
+            'title'        => ['required', 'string', 'max:255', new \App\Rules\SafeText()],
             'category'     => ['required', 'in:umum,teknis,kepegawaian,keuangan,layanan'],
             'target_publication' => ['nullable', 'in:' . implode(',', Announcement::TARGETS)],
-            'excerpt'      => ['required', 'string', 'max:1000'],
-            'content'      => ['nullable', 'string'],
+            'department_id' => ['nullable', 'integer', 'exists:departments,id'],
+            'target_audience' => ['nullable', 'in:umum,bidang'],
+            'excerpt'      => ['required', 'string', 'max:1000', new \App\Rules\SafeText()],
+            'content'      => ['nullable', 'string', 'max:50000', new \App\Rules\SafeText()],
             'is_published' => ['nullable', 'boolean'],
         ], [
             'target_publication.in'       => 'Target publikasi tidak valid.',

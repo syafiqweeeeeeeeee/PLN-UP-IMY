@@ -629,27 +629,50 @@ class DataKaryawanController extends Controller
             ->all();
 
         $validator = Validator::make($request->all(), array_merge([
-            'nid' => ['required', 'string', 'max:30', Rule::unique('karyawans', 'nid')->ignore($karyawan?->id)],
-            'nama' => ['required', 'string', 'max:150'],
+            'nid' => ['required', 'string', 'max:30', new \App\Rules\Identifier(), Rule::unique('karyawans', 'nid')->ignore($karyawan?->id)],
+            'nama' => ['required', 'string', 'max:150', new \App\Rules\PersonName()],
 
-            'bidang_id' => ['nullable', 'string', 'max:20'],
-            'jabatan_id' => ['nullable', 'string', 'max:20'],
-            'bidang_text' => ['nullable', 'string', 'max:100'],
-            'jabatan_text' => ['nullable', 'string', 'max:100'],
+            // Pilihan master: numerik, 'legacy', 'clear', atau kosong.
+            'bidang_id' => ['nullable', 'string', 'max:20', function (string $attribute, mixed $value, \Closure $fail) {
+                if (! is_string($value) && ! is_int($value)) {
+                    $fail('Pilihan bidang tidak valid.');
 
-            'jenjang_jabatan' => ['nullable', 'string', 'max:50'],
-            'grade' => ['nullable', 'string', 'max:30'],
-            'institusi' => ['nullable', 'string', 'max:100'],
-            'organik' => ['nullable', 'string', 'max:100'],
-            'unit' => ['nullable', 'string', 'max:100'],
+                    return;
+                }
+                $choice = trim((string) $value);
+                if ($choice === '' || in_array($choice, ['legacy', 'clear'], true) || ctype_digit($choice)) {
+                    return;
+                }
+                $fail('Pilihan bidang tidak valid.');
+            }],
+            'jabatan_id' => ['nullable', 'string', 'max:20', function (string $attribute, mixed $value, \Closure $fail) {
+                if (! is_string($value) && ! is_int($value)) {
+                    $fail('Pilihan jabatan tidak valid.');
 
-            'telp' => ['nullable', 'string', 'max:50'],
-            'hp' => ['nullable', 'string', 'max:50'],
+                    return;
+                }
+                $choice = trim((string) $value);
+                if ($choice === '' || in_array($choice, ['legacy', 'clear'], true) || ctype_digit($choice)) {
+                    return;
+                }
+                $fail('Pilihan jabatan tidak valid.');
+            }],
+            'bidang_text' => ['nullable', 'string', 'max:100', new \App\Rules\OrganizationName()],
+            'jabatan_text' => ['nullable', 'string', 'max:100', new \App\Rules\OrganizationName()],
+
+            'jenjang_jabatan' => ['nullable', 'string', 'max:50', new \App\Rules\OrganizationName()],
+            'grade' => ['nullable', 'string', 'max:30', new \App\Rules\OrganizationName()],
+            'institusi' => ['nullable', 'string', 'max:100', new \App\Rules\OrganizationName()],
+            'organik' => ['nullable', 'string', 'max:100', new \App\Rules\OrganizationName()],
+            'unit' => ['nullable', 'string', 'max:100', new \App\Rules\OrganizationName()],
+
+            'telp' => ['nullable', 'string', 'max:50', new \App\Rules\PhoneNumber()],
+            'hp' => ['nullable', 'string', 'max:50', new \App\Rules\PhoneNumber()],
             'email' => ['nullable', 'email', 'max:150'],
             'fte' => ['nullable', 'numeric', 'min:0', 'max:99'],
-            'mims' => ['nullable', 'string', 'max:50'],
-            'tempat_lahir' => ['nullable', 'string', 'max:100'],
-            'agama' => ['nullable', 'string', 'max:30'],
+            'mims' => ['nullable', 'string', 'max:50', new \App\Rules\Identifier()],
+            'tempat_lahir' => ['nullable', 'string', 'max:100', new \App\Rules\OrganizationName()],
+            'agama' => ['nullable', 'string', 'max:30', new \App\Rules\OrganizationName()],
             'gender' => ['nullable', 'in:'.implode(',', array_keys(Karyawan::GENDERS))],
             'status_kawin' => ['nullable', 'in:'.implode(',', array_keys(Karyawan::STATUSES_KAWIN))],
         ], $dates), [], [
@@ -1582,25 +1605,32 @@ class DataKaryawanController extends Controller
         $errors = [];
         $data = [];
 
-        // NID & NAMA wajib.
+        // NID & NAMA wajib — rapikan lalu validasi allowlist.
         $nid = $row['nid'] ?? null;
         $nama = $row['nama'] ?? null;
 
-        if ($nid === null) {
+        $nid = $nid === null ? null : \App\Support\InputGuard::normalizeLine((string) $nid);
+        $nama = $nama === null ? null : \App\Support\InputGuard::normalizeLine((string) $nama);
+
+        if ($nid === null || $nid === '') {
             $errors[] = 'NID wajib diisi.';
         } elseif (mb_strlen($nid) > 30) {
             $errors[] = 'NID maksimal 30 karakter.';
+        } elseif (! \App\Support\InputGuard::isIdentifier($nid)) {
+            $errors[] = 'NID hanya boleh berisi huruf, angka, titik, garis bawah, garis miring, dan tanda hubung tanpa spasi.';
         }
         $data['nid'] = $nid;
 
-        if ($nama === null) {
+        if ($nama === null || $nama === '') {
             $errors[] = 'NAMA wajib diisi.';
         } elseif (mb_strlen($nama) > 150) {
             $errors[] = 'NAMA maksimal 150 karakter.';
+        } elseif (! \App\Support\InputGuard::isPersonName($nama, true)) {
+            $errors[] = 'NAMA hanya boleh berisi huruf, angka, spasi tunggal, titik, tanda hubung, apostrof, dan tanda kurung tanpa simbol/tag HTML.';
         }
         $data['nama'] = $nama;
 
-        // Kolom teks biasa — cukup panjang maksimal.
+        // Kolom teks biasa — batas panjang + allowlist sesuai jenis field.
         $textLimits = [
             'bidang' => 100, 'jabatan' => 100, 'jenjang_jabatan' => 50,
             'grade' => 30, 'institusi' => 100, 'organik' => 100, 'unit' => 100,
@@ -1609,8 +1639,22 @@ class DataKaryawanController extends Controller
         ];
         foreach ($textLimits as $column => $limit) {
             $value = $row[$column] ?? null;
-            if ($value !== null && mb_strlen($value) > $limit) {
-                $errors[] = strtoupper(Karyawan::COLUMNS_LABELS[$column])." maksimal {$limit} karakter.";
+            $value = $value === null ? null : \App\Support\InputGuard::normalizeLine((string) $value);
+
+            if ($value !== null && $value !== '') {
+                if (mb_strlen($value) > $limit) {
+                    $errors[] = strtoupper(Karyawan::COLUMNS_LABELS[$column])." maksimal {$limit} karakter.";
+                } elseif (in_array($column, ['telp', 'hp'], true)) {
+                    if (! \App\Support\InputGuard::isPhoneNumber($value, 5)) {
+                        $errors[] = strtoupper(Karyawan::COLUMNS_LABELS[$column]).' hanya boleh berisi angka dengan pemisah + - ( ) spasi (5–15 digit).';
+                    }
+                } elseif ($column === 'mims') {
+                    if (! \App\Support\InputGuard::isIdentifier($value)) {
+                        $errors[] = 'MIMS hanya boleh berisi huruf, angka, titik, garis bawah, garis miring, dan tanda hubung tanpa spasi.';
+                    }
+                } elseif (! \App\Support\InputGuard::isOrganizationName($value)) {
+                    $errors[] = strtoupper(Karyawan::COLUMNS_LABELS[$column]).' mengandung karakter yang tidak diperbolehkan.';
+                }
             }
             $data[$column] = $value;
         }

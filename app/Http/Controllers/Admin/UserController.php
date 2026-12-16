@@ -317,13 +317,14 @@ class UserController extends Controller
     private function validationRules(bool $isCreate, ?int $userId = null): array
     {
         return [
-            'name'     => 'required|string|max:255',
-            'nid'      => 'required|string|max:30|unique:users,nid' . ($isCreate ? '' : ',' . $userId),
-            'email'    => 'nullable|email|unique:users,email' . ($isCreate ? '' : ',' . $userId),
-            'password' => $isCreate ? 'required|min:8|confirmed' : 'nullable|min:8|confirmed',
+            'name'     => ['required', 'string', 'max:255', new \App\Rules\PersonName()],
+            'nid'      => ['required', 'string', 'max:30', new \App\Rules\Identifier(), 'unique:users,nid' . ($isCreate ? '' : ',' . $userId)],
+            'email'    => 'nullable|email|max:150|unique:users,email' . ($isCreate ? '' : ',' . $userId),
+            // Password: panjang aman (8–72 untuk bcrypt), simbol TIDAK dibatasi.
+            'password' => $isCreate ? 'required|string|min:8|max:72|confirmed' : 'nullable|string|min:8|max:72|confirmed',
             'role_id'  => 'required|integer|exists:roles,id',
-            'no_hp'    => 'required|string|max:20',
-            'alamat'   => 'required|string|max:500',
+            'no_hp'    => ['required', 'string', 'max:20', new \App\Rules\PhoneNumber()],
+            'alamat'   => ['required', 'string', 'max:500', new \App\Rules\SafeText()],
         ];
     }
 

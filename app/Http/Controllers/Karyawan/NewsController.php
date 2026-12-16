@@ -32,13 +32,13 @@ class NewsController extends Controller
         Gate::authorize('news.create');
 
         $validated = $request->validate([
-            'title'     => ['required', 'string', 'max:255'],
+            'title'     => ['required', 'string', 'max:255', new \App\Rules\SafeText()],
             'category'  => ['required', 'in:umum,teknis,kegiatan,kepegawaian'],
             'target_publication' => ['nullable', 'in:' . implode(',', News::TARGETS)],
-            'excerpt'   => ['required', 'string', 'max:1000'],
-            'content'   => ['nullable', 'string'],
+            'excerpt'   => ['required', 'string', 'max:1000', new \App\Rules\SafeText()],
+            'content'   => ['nullable', 'string', 'max:50000', new \App\Rules\SafeText()],
             'image'     => ['required', 'image', 'max:5120'],
-            'author'    => ['nullable', 'string', 'max:255'],
+            'author'    => ['nullable', 'string', 'max:255', new \App\Rules\PersonName()],
             'is_published' => ['nullable', 'boolean'],
         ], [
             'target_publication.required' => 'Target publikasi wajib dipilih.',
@@ -88,13 +88,13 @@ class NewsController extends Controller
         Gate::authorize('news.edit');
 
         $validated = $request->validate([
-            'title'     => ['required', 'string', 'max:255'],
+            'title'     => ['required', 'string', 'max:255', new \App\Rules\SafeText()],
             'category'  => ['required', 'in:umum,teknis,kegiatan,kepegawaian'],
             'target_publication' => ['nullable', 'in:' . implode(',', News::TARGETS)],
-            'excerpt'   => ['required', 'string', 'max:1000'],
-            'content'   => ['nullable', 'string'],
+            'excerpt'   => ['required', 'string', 'max:1000', new \App\Rules\SafeText()],
+            'content'   => ['nullable', 'string', 'max:50000', new \App\Rules\SafeText()],
             'image'     => ['nullable', 'image', 'max:5120'],
-            'author'    => ['nullable', 'string', 'max:255'],
+            'author'    => ['nullable', 'string', 'max:255', new \App\Rules\PersonName()],
             'is_published' => ['nullable', 'boolean'],
         ], [
             'target_publication.required' => 'Target publikasi wajib dipilih.',

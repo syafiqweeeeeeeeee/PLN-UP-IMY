@@ -43,7 +43,7 @@ final class InputGuard
      * apostrof, serta tanda kurung (mis. keterangan nama akun). Angka,
      * tag HTML, dan simbol manipulasi lain ditolak.
      */
-    public static function isPersonName(string $value): bool
+    public static function isPersonName(string $value, bool $allowDigits = false): bool
     {
         $value = self::normalizeLine($value);
 
@@ -51,7 +51,11 @@ final class InputGuard
             return false;
         }
 
-        return preg_match("/^[\\p{L}](?:[\\p{L} .'()\\-]*[\\p{L}.)])?\$/u", $value) === 1;
+        // Data impor historis dapat memuat angka (mis. "Karyawan 1");
+        // formulir interaktif tetap menolak angka secara default.
+        $digits = $allowDigits ? '\\p{N}' : '';
+
+        return preg_match("/^[\\p{L}](?:[\\p{L}{$digits} .'()\\-]*[\\p{L}{$digits}.)])?\$/u", $value) === 1;
     }
 
     /**
@@ -83,9 +87,10 @@ final class InputGuard
 
     /**
      * Nomor HP/telepon: hanya angka dengan pemisah wajar + - ( ) spasi,
-     * panjang digit 8–15 (standar nomor telepon).
+     * panjang digit 8–15 secara default; data impor historis boleh lebih
+     * pendek (min 5 digit) agar nomor internal/ekstensi lama tetap masuk.
      */
-    public static function isPhoneNumber(string $value): bool
+    public static function isPhoneNumber(string $value, int $minDigits = 8): bool
     {
         $value = self::normalizeLine($value);
 
@@ -95,7 +100,7 @@ final class InputGuard
 
         $digits = preg_replace('/\D+/', '', $value) ?? '';
 
-        return strlen($digits) >= 8 && strlen($digits) <= 15;
+        return strlen($digits) >= $minDigits && strlen($digits) <= 15;
     }
 
     /**
