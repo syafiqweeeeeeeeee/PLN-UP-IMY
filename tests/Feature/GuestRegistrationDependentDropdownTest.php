@@ -136,7 +136,8 @@ class GuestRegistrationDependentDropdownTest extends TestCase
 
         $this->assertSame(['ANI AKTIF'], collect($response->json())->pluck('nama')->all());
         $this->assertSame($aktif->id, $response->json()[0]['id']);
-        $this->assertSame($jabatan->id, $response->json()[0]['jabatan_id']);
+        $this->assertSame($jabatan->nama, $response->json()[0]['jabatan']);
+        $this->assertSame(['id', 'nama', 'jabatan'], array_keys($response->json()[0]));
     }
 
     public function test_get_karyawan_tetap_menampilkan_data_lama_tanpa_jabatan_id(): void
@@ -169,7 +170,7 @@ class GuestRegistrationDependentDropdownTest extends TestCase
         $this->getJson('/api/get-karyawan?jabatan_id=999999')->assertUnprocessable();
     }
 
-    public function test_get_karyawan_menyertakan_akun_tertaut_bila_ada(): void
+    public function test_get_karyawan_tidak_membocorkan_nid_dan_user_id(): void
     {
         $jabatan = $this->jabatan('ASSISTANT MANAGER SYSTEM OWNER', $this->enjiniring);
         $karyawan = $this->karyawan('AHMAD DENY RIZQI ALFAKIH', $jabatan);
@@ -185,7 +186,38 @@ class GuestRegistrationDependentDropdownTest extends TestCase
             'jabatan_id' => $jabatan->id,
         ]))->assertOk();
 
-        $this->assertSame($user->id, $response->json()[0]['user_id']);
+        $item = $response->json()[0];
+        $this->assertArrayNotHasKey('nid', $item);
+        $this->assertArrayNotHasKey('user_id', $item);
+        $this->assertArrayNotHasKey('jabatan_id', $item);
+        $this->assertArrayNotHasKey('level', $item);
+        $this->assertSame($karyawan->id, $item['id']);
+    }
+
+    public function test_store_menautkan_akun_dari_karyawan_id_tanpa_user_id_dari_browser(): void
+    {
+        Storage::fake('private');
+
+        $jabatan = $this->jabatan('ASSISTANT MANAGER SYSTEM OWNER', $this->enjiniring);
+        $karyawan = $this->karyawan('AHMAD DENY RIZQI ALFAKIH', $jabatan);
+
+        $user = User::factory()->create(['name' => 'AHMAD DENY RIZQI ALFAKIH']);
+        $user->employeeProfile()->create([
+            'karyawan_id' => $karyawan->id,
+            'bidang'      => 'ENJINIRING',
+            'jabatan'     => $jabatan->nama,
+        ]);
+
+        $this->post(route('layanan.registrasi-tamu.store'), $this->payload([
+            'bidang_id'   => $this->enjiniring->id,
+            'jabatan_id'  => $jabatan->id,
+            'karyawan_id' => $karyawan->id,
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('tamus', [
+            'nik'                   => '3201123456780099',
+            'orang_ditemui_user_id' => $user->id,
+        ]);
     }
 
     /* =========================================================

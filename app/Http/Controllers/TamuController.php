@@ -444,7 +444,8 @@ class TamuController extends Controller
         $tamu->forceFill([
             'orang_ditemui_user_id' => Tamu::resolveOrangDitemuiUserId(
                 $validated['orang_ditemui'],
-                $request->input('orang_ditemui_id')
+                null,
+                $request->input('karyawan_id')
             ),
         ])->save();
 

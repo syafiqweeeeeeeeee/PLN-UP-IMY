@@ -1376,8 +1376,9 @@
                          AKTIF pada jabatan terpilih, dan hanya pada 3 level
                          yang boleh ditemui tamu (Asisten Manajer, Junior,
                          Staff — Jabatan::TAMU_LEVELS). Nilai yang dikirim:
-                         nama (orang_ditemui) + karyawan_id + akun tertaut
-                         (orang_ditemui_id, bila ada) untuk portal karyawan.
+                         nama (orang_ditemui) + karyawan_id (karyawans.id).
+                         Tautan akun portal di-resolve di server dari karyawan_id;
+                         users.id dan nid TIDAK dikirim ke browser.
                          Input TIDAK readonly: mengetik = memfilter opsi (search). --}}
                     <div>
                         <label for="orang_ditemui" class="pln-label" data-i18n="form.label_orang">
@@ -1393,10 +1394,6 @@
                                    aria-expanded="false"
                                    required
                                    class="pln-input custom-dropdown-input @error('orang_ditemui') has-error @enderror" />
-                            {{-- Penautan akun: diisi saat memilih opsi dari daftar
-                                 (server tetap memvalidasi nama ⇄ akun). --}}
-                            <input type="hidden" name="orang_ditemui_id" id="orang_ditemui_id"
-                                   value="{{ old('orang_ditemui_id', '') }}" />
                             {{-- Kunci primer karyawan (karyawans.id) — diisi saat
                                  memilih opsi dari daftar hasil /api/get-karyawan. --}}
                             <input type="hidden" name="karyawan_id" id="karyawan_id"
@@ -2326,17 +2323,14 @@
                     var nama = String((p && (p.nama || p.name)) || '').trim();
                     if (!nama) return;
 
-                    var nid = String((p && p.nid) || '').trim();
-                    var userId = String((p && (p.user_id || p.userId)) || '').trim();
                     var jabatan = String((p && p.jabatan) || '').trim();
 
-                    // Tampilan opsi: NAMA + JABATAN saja. NID hanya dipakai
-                    // sebagai indeks pencarian (data-search), TIDAK ditampilkan.
+                    // Tampilan opsi: NAMA + JABATAN saja. Hanya karyawans.id
+                    // yang dibawa (data-id); NID/users.id tidak dikirim server.
                     html += '<div class="dropdown-option orang-option"'
                         + ' data-value="' + escapeHtml(nama) + '"'
                         + ' data-id="' + escapeHtml(String((p && p.id) || '')) + '"'
-                        + ' data-user-id="' + escapeHtml(userId) + '"'
-                        + ' data-search="' + escapeHtml((nama + ' ' + nid + ' ' + jabatan).toLowerCase()) + '">'
+                        + ' data-search="' + escapeHtml((nama + ' ' + jabatan).toLowerCase()) + '">'
                         + '<div style="min-width: 0;">'
                         + '<div style="font-weight: 600;">' + escapeHtml(nama) + '</div>'
                         + (jabatan !== ''
@@ -2413,12 +2407,9 @@
                 orangInput.value = opt.getAttribute('data-value') || opt.textContent.trim();
 
                 // Pilihan eksplisit dari daftar → simpan kunci primer karyawan
-                // DAN akun login yang tertaut (bila ada) untuk portal karyawan.
+                // (karyawans.id); tautan akun portal di-resolve server.
                 var hiddenKaryawanId = document.getElementById('karyawan_id');
                 if (hiddenKaryawanId) hiddenKaryawanId.value = opt.getAttribute('data-id') || '';
-
-                var hiddenOrangId = document.getElementById('orang_ditemui_id');
-                if (hiddenOrangId) hiddenOrangId.value = opt.getAttribute('data-user-id') || '';
 
                 // Kembalikan fokus ke input TANPA membuka ulang menu.
                 fokusSetelahPilih = true;
@@ -2455,11 +2446,8 @@
             });
             orangInput.addEventListener('click', function (e) { e.stopPropagation(); if (!oIsOpen) oToggle(); });
             orangInput.addEventListener('input', function () {
-                // Mengetik bebas = bukan pilihan dari daftar → kedua kunci
-                // (karyawan & akun) dikosongkan; server mencocokkan ulang
-                // dari nama agar tautan akun tidak bisa dipalsukan.
-                var hiddenOrangId = document.getElementById('orang_ditemui_id');
-                if (hiddenOrangId) hiddenOrangId.value = '';
+                // Mengetik bebas = bukan pilihan dari daftar → kunci
+                // karyawan_id dikosongkan; server mencocokkan ulang dari nama.
                 var hiddenKaryawanId = document.getElementById('karyawan_id');
                 if (hiddenKaryawanId) hiddenKaryawanId.value = '';
 
@@ -2628,7 +2616,6 @@
 
                     var option = new Option(nama, nama);
                     if (row.id) option.setAttribute('data-id', String(row.id));
-                    if (row.user_id) option.setAttribute('data-user-id', String(row.user_id));
                     orangSelect.appendChild(option);
                 });
 
@@ -2653,9 +2640,6 @@
 
                 var karyawanId = document.getElementById('karyawan_id');
                 if (karyawanId) karyawanId.value = '';
-
-                var userId = document.getElementById('orang_ditemui_id');
-                if (userId) userId.value = '';
 
                 orangSelect.value = '';
             }

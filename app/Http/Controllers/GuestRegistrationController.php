@@ -82,9 +82,10 @@ class GuestRegistrationController extends Controller
      * SAMA PERSIS dengan nama jabatan master — sama seperti pola filter
      * master pada Data Karyawan, jadi data lama tidak hilang dari form.
      *
-     * Response: [{id, nama, nid, jabatan_id, jabatan, level, user_id}, ...].
-     * `user_id` = akun login yang tertaut lewat employee_profiles (nullable);
-     * dipakai form untuk mengisi hidden `orang_ditemui_id` (tautan portal).
+     * Response: [{id, nama, jabatan}, ...]. Data internal pegawai (nid,
+     * user_id, jabatan_id, level) sengaja TIDAK dikirim ke publik — form
+     * hanya butuh karyawans.id untuk dikirim balik dan divalidasi server.
+     * Tautan akun portal di-resolve di server dari karyawan_id/nama.
      */
     public function getKaryawanByJabatan(Request $request): JsonResponse
     {
@@ -109,17 +110,12 @@ class GuestRegistrationController extends Controller
                         ->whereNull('jabatan_id')
                         ->where('jabatan', $jabatan->nama));
             })
-            ->with(['employeeProfile:id,user_id,karyawan_id'])
             ->orderBy('nama')
-            ->get(['id', 'nama', 'nid', 'jabatan_id', 'jabatan'])
+            ->get(['id', 'nama'])
             ->map(fn (Karyawan $karyawan) => [
-                'id'         => (int) $karyawan->id,
-                'nama'       => (string) $karyawan->nama,
-                'nid'        => (string) $karyawan->nid,
-                'jabatan_id' => (int) $jabatan->id,
-                'jabatan'    => (string) $jabatan->nama,
-                'level'      => Jabatan::tamuLevel($jabatan->nama),
-                'user_id'    => $karyawan->employeeProfile?->user_id,
+                'id'      => (int) $karyawan->id,
+                'nama'    => (string) $karyawan->nama,
+                'jabatan' => (string) $jabatan->nama,
             ])
             ->values();
 
@@ -156,8 +152,10 @@ class GuestRegistrationController extends Controller
      * master pada akunnya (users.bidang_id + users.jabatan_id) agar
      * akun yang mengikat unit kerjanya lewat form Pengguna tetap muncul.
      *
-     * Response: JSON array ringan [{id, name, bidang, jabatan}, ...]
-     * urut nama.
+     * Response: JSON array ringan [{id, nama, jabatan}, ...] urut nama.
+     * `id` = karyawans.id (lewat tautan employee_profiles.karyawan_id)
+     * atau null bila akun tidak tertaut ke master — users.id TIDAK pernah
+     * dikirim ke browser.
      */
     public function getPegawai(Request $request): JsonResponse
     {
@@ -191,11 +189,13 @@ class GuestRegistrationController extends Controller
                     });
             })
             ->orderBy('name')
+            ->with(['employeeProfile:id,user_id,karyawan_id'])
             ->get()
             ->map(fn (User $user) => [
-                'id'     => $user->id,
-                'name'   => $user->name,
-                'bidang'  => $bidang,
+                'id'      => $user->employeeProfile?->karyawan_id !== null
+                    ? (int) $user->employeeProfile->karyawan_id
+                    : null,
+                'nama'    => (string) $user->name,
                 'jabatan' => $jabatan,
             ])
             ->values();

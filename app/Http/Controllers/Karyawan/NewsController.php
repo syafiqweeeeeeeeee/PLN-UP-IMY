@@ -22,7 +22,8 @@ class NewsController extends Controller
 
     public function create()
     {
-        // simplified version tanpa Gate dan view check
+        Gate::authorize('news.create');
+
         return view('karyawan.news.form', ['news' => null]);
     }
 

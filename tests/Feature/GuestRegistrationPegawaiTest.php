@@ -50,8 +50,11 @@ class GuestRegistrationPegawaiTest extends TestCase
 
         $this->assertSame(
             ['ABDI ROBBI IKHSAN'],
-            collect($response->json())->pluck('name')->all()
+            collect($response->json())->pluck('nama')->all()
         );
+        $this->assertSame(['id', 'nama', 'jabatan'], array_keys($response->json()[0]));
+        $this->assertArrayNotHasKey('nid', $response->json()[0]);
+        $this->assertArrayNotHasKey('user_id', $response->json()[0]);
     }
 
     public function test_membuang_role_admin_dan_pasangan_bidang_lain(): void

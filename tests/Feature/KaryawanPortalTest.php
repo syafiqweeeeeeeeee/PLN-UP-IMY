@@ -535,4 +535,79 @@ class KaryawanPortalTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertOk();
     }
+
+    /* =========================================================
+       OTORISASI BERITA KARYAWAN (CWE-862 / defense-in-depth)
+       ========================================================= */
+
+    public function test_karyawan_tanpa_permission_news_create_tidak_bisa_membuat_berita(): void
+    {
+        $user = $this->karyawanUser();
+
+        $this->actingAs($user)
+            ->get(route('karyawan.news.create'))
+            ->assertForbidden();
+
+        $this->actingAs($user)
+            ->post(route('karyawan.news.store'), [
+                'title'   => 'Berita Terlarang',
+                'category' => 'umum',
+                'excerpt' => 'Ringkasan.',
+            ])
+            ->assertForbidden();
+
+        $this->assertDatabaseMissing('news', ['title' => 'Berita Terlarang']);
+    }
+
+    public function test_gate_news_create_tetap_menolak_tanpa_middleware_route(): void
+    {
+        $user = $this->karyawanUser();
+        $this->actingAs($user);
+
+        try {
+            app(\App\Http\Controllers\Karyawan\NewsController::class)->create();
+            $this->fail('create() seharusnya menolak akun tanpa permission news.create.');
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+            $this->assertTrue(true);
+        }
+
+        try {
+            app(\App\Http\Controllers\Karyawan\NewsController::class)->store(
+                \Illuminate\Http\Request::create('/karyawan/berita', 'POST')
+            );
+            $this->fail('store() seharusnya menolak akun tanpa permission news.create.');
+        } catch (\Illuminate\Auth\Access\AuthorizationException) {
+            $this->assertTrue(true);
+        }
+    }
+
+    public function test_karyawan_dengan_permission_news_create_bisa_akses_dan_menyimpan_berita(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        $user = $this->karyawanUser();
+        $permission = \App\Models\Permission::firstOrCreate(
+            ['name' => 'news.create'],
+            ['display_name' => 'Buat Berita', 'module' => 'Berita']
+        );
+        $user->roles()->first()->permissions()->attach($permission->id);
+        $user->refresh();
+        \App\Models\User::flushPermissionStateCache();
+
+        $this->actingAs($user)
+            ->get(route('karyawan.news.create'))
+            ->assertOk();
+
+        $this->actingAs($user)
+            ->post(route('karyawan.news.store'), [
+                'title'    => 'Berita Karyawan Baru',
+                'category' => 'umum',
+                'excerpt'  => 'Ringkasan berita.',
+                'content'  => 'Isi berita.',
+                'image'    => \Illuminate\Http\Testing\File::image('berita.png'),
+            ])
+            ->assertRedirect(route('karyawan.news.index'));
+
+        $this->assertDatabaseHas('news', ['title' => 'Berita Karyawan Baru']);
+    }
 }

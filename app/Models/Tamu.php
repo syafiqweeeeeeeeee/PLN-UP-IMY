@@ -88,11 +88,14 @@ class Tamu extends Model
      * tetapi hasilnya diterjemahkan sekali ke users.id agar otorisasi
      * portal tidak bergantung pada teks yang bisa berubah.
      *
-     * `$explicitId` (opsional, dari dropdown form) hanya dipakai bila nama
-     * pada opsi itu memang cocok dengan nama yang dikirim — mencegah client
-     * menunjuk akun sembarang lewat hidden input.
+     * `$karyawanId` (opsional, dari dropdown form) adalah karyawans.id —
+     * kunci publik yang sudah divalidasi server (aktif, menduduki jabatan,
+     * dan namanya cocok). Bila tertaut ke akun lewat employee_profiles,
+     * akun itu yang dipakai; client TIDAK perlu (dan tidak dikirimi)
+     * users.id atau nid. `$explicitId` dipertahankan untuk kompatibilitas
+     * pemanggil lama dan tetap dicek cocok namanya.
      */
-    public static function resolveOrangDitemuiUserId(?string $nama, mixed $explicitId = null): ?int
+    public static function resolveOrangDitemuiUserId(?string $nama, mixed $explicitId = null, mixed $karyawanId = null): ?int
     {
         $nama = trim((string) $nama);
 
@@ -103,6 +106,20 @@ class Tamu extends Model
         $cocokkan = static fn ($query) => $query
             ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($nama)])
             ->orderBy('id');
+
+        $karyawanId = (int) ($karyawanId ?? 0);
+
+        if ($karyawanId > 0) {
+            $profil = \App\Models\EmployeeProfile::query()
+                ->where('karyawan_id', $karyawanId)
+                ->whereHas('user', fn ($query) => $cocokkan($query))
+                ->orderBy('id')
+                ->first();
+
+            if ($profil !== null && $profil->user_id !== null) {
+                return (int) $profil->user_id;
+            }
+        }
 
         $explicitId = (int) ($explicitId ?? 0);
 

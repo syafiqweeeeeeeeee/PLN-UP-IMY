@@ -33,11 +33,16 @@ Route::post('/layanan/form-registrasi-tamu/dokumen-sementara/hapus', [\App\Http\
 //   2. /api/get-karyawan?jabatan_id -> karyawan aktif pada jabatan itu
 //   3. /api/get-pegawai (LEGACY, berbasis nama) -> dipertahankan untuk
 //      kompatibilitas klien lama.
+// Throttle per IP agar daftar pegawai tidak bisa di-scrape massal.
 Route::get('/api/get-jabatan', [\App\Http\Controllers\GuestRegistrationController::class, 'getJabatanByBidang'])
+    ->middleware('throttle:60,1')
     ->name('api.get-jabatan');
 Route::get('/api/get-karyawan', [\App\Http\Controllers\GuestRegistrationController::class, 'getKaryawanByJabatan'])
+    ->middleware('throttle:60,1')
     ->name('api.get-karyawan');
-Route::get('/api/get-pegawai', [\App\Http\Controllers\GuestRegistrationController::class, 'getPegawai'])->name('api.get-pegawai');
+Route::get('/api/get-pegawai', [\App\Http\Controllers\GuestRegistrationController::class, 'getPegawai'])
+    ->middleware('throttle:60,1')
+    ->name('api.get-pegawai');
 
 Route::get('/tentang-kami/sejarah', [HomeController::class, 'sejarah'])->name('sejarah');
 Route::get('/tentang-kami/visi-misi', [HomeController::class, 'visiMisi'])->name('visi-misi');
