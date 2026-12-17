@@ -10,9 +10,6 @@
             <h1>Selamat datang, {{ $user->name }} 👋</h1>
             <p>Semua informasi internal dan alat kerja ada di satu tempat.</p>
         </div>
-        <span class="kry-greeting-badge">
-            <i class="fas fa-bolt"></i> Portal Karyawan
-        </span>
     </div>
 
     {{-- Ringkasan --}}

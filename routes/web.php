@@ -299,6 +299,121 @@ Route::middleware(['auth', 'karyawan.access'])->prefix('karyawan')->name('karyaw
     Route::middleware('permission:tamu.delete')->group(function () {
         Route::delete('/data-tamu/{tamu}', [\App\Http\Controllers\Karyawan\TamuController::class, 'destroy'])->name('tamu.destroy');
     });
+
+    // --- Hari Libur ---
+    // Konteks PORTAL KARYAWAN: controller turunan Admin\HariLiburController,
+    // view karyawan/hari-libur/index (layout Portal Karyawan). Gate per aksi
+    // tetap permission hari_libur.*.
+    Route::middleware('permission:hari_libur.view')->group(function () {
+        Route::get('/hari-libur', [\App\Http\Controllers\Karyawan\HariLiburController::class, 'index'])->name('hari-libur.index');
+    });
+    Route::middleware('permission:hari_libur.create')->group(function () {
+        Route::post('/hari-libur', [\App\Http\Controllers\Karyawan\HariLiburController::class, 'store'])->name('hari-libur.store');
+    });
+    Route::middleware('permission:hari_libur.edit')->group(function () {
+        Route::put('/hari-libur/{hariLibur}', [\App\Http\Controllers\Karyawan\HariLiburController::class, 'update'])->name('hari-libur.update');
+    });
+    Route::middleware('permission:hari_libur.delete')->group(function () {
+        Route::delete('/hari-libur/{hariLibur}', [\App\Http\Controllers\Karyawan\HariLiburController::class, 'destroy'])->name('hari-libur.destroy');
+    });
+
+    // --- Pengguna ---
+    // Konteks PORTAL KARYAWAN: controller turunan Admin\UserController,
+    // view karyawan/users/* (layout Portal Karyawan). Gate per aksi tetap
+    // permission users.* (show terbuka seperti admin.users.show).
+    Route::middleware('permission:users.view')->group(function () {
+        Route::get('/pengguna', [\App\Http\Controllers\Karyawan\UserController::class, 'index'])->name('users.index');
+    });
+    // Route statis create/store WAJIB di atas wildcard pengguna/{user}.
+    Route::middleware('permission:users.create')->group(function () {
+        Route::get('/pengguna/create', [\App\Http\Controllers\Karyawan\UserController::class, 'create'])->name('users.create');
+        Route::post('/pengguna', [\App\Http\Controllers\Karyawan\UserController::class, 'store'])->name('users.store');
+    });
+    Route::get('/pengguna/{user}', [\App\Http\Controllers\Karyawan\UserController::class, 'show'])
+        ->whereNumber('user')->name('users.show');
+    Route::middleware('can:users.edit:self')->group(function () {
+        Route::get('/pengguna/{user}/edit', [\App\Http\Controllers\Karyawan\UserController::class, 'edit'])
+            ->whereNumber('user')->name('users.edit');
+        Route::put('/pengguna/{user}', [\App\Http\Controllers\Karyawan\UserController::class, 'update'])
+            ->whereNumber('user')->name('users.update');
+        Route::put('/pengguna/{user}/kepegawaian', [\App\Http\Controllers\Admin\EmployeeProfileController::class, 'update'])
+            ->whereNumber('user')->name('users.kepegawaian.update');
+    });
+    Route::middleware('permission:karyawan_data.view')->group(function () {
+        Route::get('/karyawan-lookup', [\App\Http\Controllers\Admin\EmployeeProfileController::class, 'karyawanLookup'])
+            ->name('users.karyawan-lookup');
+    });
+    Route::middleware('permission:users.edit')->group(function () {
+        Route::patch('/pengguna/{user}/toggle-status', [\App\Http\Controllers\Karyawan\UserController::class, 'toggleStatus'])
+            ->whereNumber('user')->name('users.toggle-status');
+    });
+    Route::middleware('permission:user.reset-password')->group(function () {
+        Route::patch('/pengguna/{user}/reset-password', [\App\Http\Controllers\Karyawan\UserController::class, 'resetPassword'])
+            ->whereNumber('user')->name('users.reset-password');
+    });
+    Route::middleware('permission:users.delete')->group(function () {
+        Route::delete('/pengguna/{user}', [\App\Http\Controllers\Karyawan\UserController::class, 'destroy'])
+            ->whereNumber('user')->name('users.destroy');
+    });
+
+    // --- Link Kerja ---
+    // Konteks PORTAL KARYAWAN: controller turunan Admin\WorkLinkController,
+    // view karyawan/work_links/* (layout Portal Karyawan). Gate per aksi
+    // tetap permission work_links.*; guard bidang tetap di controller.
+    Route::middleware('permission:work_links.view')->group(function () {
+        Route::get('/link-kerja', [\App\Http\Controllers\Karyawan\WorkLinkController::class, 'index'])->name('work-links.index');
+    });
+    Route::middleware('permission:work_links.create')->group(function () {
+        Route::get('/link-kerja/create', [\App\Http\Controllers\Karyawan\WorkLinkController::class, 'create'])->name('work-links.create');
+        Route::post('/link-kerja', [\App\Http\Controllers\Karyawan\WorkLinkController::class, 'store'])->name('work-links.store');
+    });
+    Route::middleware('permission:work_links.edit')->group(function () {
+        Route::get('/link-kerja/{work_link}/edit', [\App\Http\Controllers\Karyawan\WorkLinkController::class, 'edit'])->name('work-links.edit');
+        Route::put('/link-kerja/{work_link}', [\App\Http\Controllers\Karyawan\WorkLinkController::class, 'update'])->name('work-links.update');
+        Route::patch('/link-kerja/{work_link}/toggle-status', [\App\Http\Controllers\Karyawan\WorkLinkController::class, 'toggleStatus'])->name('work-links.toggle-status');
+    });
+    Route::middleware('permission:work_links.delete')->group(function () {
+        Route::delete('/link-kerja/{work_link}', [\App\Http\Controllers\Karyawan\WorkLinkController::class, 'destroy'])->name('work-links.destroy');
+    });
+
+    // --- Data Karyawan ---
+    // Konteks PORTAL KARYAWAN: controller turunan Admin\DataKaryawanController,
+    // view karyawan/data-karyawan/* (layout Portal Karyawan). Gate per aksi
+    // tetap permission karyawan_data.*; route statis di atas wildcard.
+    Route::middleware('permission:karyawan_data.view')->group(function () {
+        Route::get('/data-karyawan', [\App\Http\Controllers\Karyawan\DataKaryawanController::class, 'index'])->name('karyawan_data.index');
+        Route::get('/data-karyawan/export', [\App\Http\Controllers\Karyawan\DataKaryawanController::class, 'export'])->name('karyawan_data.export');
+    });
+    Route::middleware('permission:karyawan_data.create')->group(function () {
+        Route::get('/data-karyawan/create', [\App\Http\Controllers\Karyawan\DataKaryawanController::class, 'create'])->name('karyawan_data.create');
+        Route::post('/data-karyawan', [\App\Http\Controllers\Karyawan\DataKaryawanController::class, 'store'])->name('karyawan_data.store');
+        Route::get('/data-karyawan/template', [\App\Http\Controllers\Karyawan\DataKaryawanController::class, 'template'])->name('karyawan_data.template');
+        Route::post('/data-karyawan/import', [\App\Http\Controllers\Karyawan\DataKaryawanController::class, 'import'])->name('karyawan_data.import');
+    });
+    Route::middleware('permission:karyawan_data.view')->group(function () {
+        Route::get('/data-karyawan/{karyawan}', [\App\Http\Controllers\Karyawan\DataKaryawanController::class, 'show'])
+            ->whereNumber('karyawan')->name('karyawan_data.show');
+    });
+    Route::middleware('permission:karyawan_data.edit')->group(function () {
+        Route::get('/data-karyawan/map-master', [\App\Http\Controllers\Karyawan\DataKaryawanController::class, 'mapMasterPreview'])
+            ->name('karyawan_data.map-master-preview');
+        Route::post('/data-karyawan/map-master', [\App\Http\Controllers\Karyawan\DataKaryawanController::class, 'mapMaster'])
+            ->name('karyawan_data.map-master');
+        Route::get('/data-karyawan/{karyawan}/edit', [\App\Http\Controllers\Karyawan\DataKaryawanController::class, 'edit'])
+            ->whereNumber('karyawan')->name('karyawan_data.edit');
+        Route::put('/data-karyawan/{karyawan}', [\App\Http\Controllers\Karyawan\DataKaryawanController::class, 'update'])
+            ->whereNumber('karyawan')->name('karyawan_data.update');
+        Route::post('/data-karyawan/{karyawan}/status', [\App\Http\Controllers\Karyawan\DataKaryawanController::class, 'toggleStatus'])
+            ->whereNumber('karyawan')->name('karyawan_data.toggle-status');
+    });
+    Route::middleware('permission:karyawan_data.delete')->group(function () {
+        Route::delete('/data-karyawan/{karyawan}', [\App\Http\Controllers\Karyawan\DataKaryawanController::class, 'destroy'])
+            ->whereNumber('karyawan')->name('karyawan_data.destroy');
+    });
+    Route::middleware('permission:users.create')->group(function () {
+        Route::post('/data-karyawan/{karyawan}/register-account', [\App\Http\Controllers\Karyawan\DataKaryawanController::class, 'registerAccount'])
+            ->whereNumber('karyawan')->name('karyawan_data.register-account');
+    });
 });
 
 // Admin Dashboard

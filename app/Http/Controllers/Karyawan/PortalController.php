@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\News;
 use App\Models\Tamu;
+use App\Models\User;
 use App\Services\PortalContentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,6 +43,11 @@ class PortalController extends Controller
         $user = $request->user();
 
         if ($user === null || $tamu->orang_ditemui_user_id === null) {
+            return false;
+        }
+
+        // Role Security tidak bertemu tamu — tidak boleh memverifikasi.
+        if (strcasecmp((string) $user->role, User::SECURITY_ROLE) === 0) {
             return false;
         }
 
@@ -160,6 +166,14 @@ class PortalController extends Controller
     public function kunjunganTamu(Request $request): View
     {
         $user = auth()->user();
+
+        // Role Security tidak bertemu tamu — halaman disembunyikan dari
+        // menu portal dan ditolak bila diakses langsung lewat URL.
+        abort_if(
+            strcasecmp((string) $user?->role, User::SECURITY_ROLE) === 0,
+            403,
+            'Role Security tidak memiliki halaman Kunjungan Tamu.'
+        );
 
         // Basis scoping: tamu yang menautkan AKUN ini sebagai orang
         // yang ditemui (kolom relasi, bukan nama teks).

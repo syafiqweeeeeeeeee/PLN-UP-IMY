@@ -16,6 +16,7 @@
 <head>
     <meta charset="utf-8">
     <title>@yield('title', 'Portal Karyawan — PLN Nusantara Power')</title>
+    @stack('vendor_styles')
     @stack('styles')
 </head>
 <body class="kry-body" data-partial-content=".kry-main">
@@ -32,6 +33,7 @@
                 </div>
             @endif
             @yield('content')
+            @stack('vendor_scripts')
             @stack('scripts')
         </div>
     </main>
@@ -63,6 +65,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    {{-- Aset vendor khusus modul portal (Bootstrap + admin.css) — hanya
+         di-push oleh view modul yang membutuhkannya (Akses Admin). --}}
+    @stack('vendor_styles')
 
     {{-- Token & tema terpusat (light/dark) — dimuat sebelum css portal. --}}
     <link rel="stylesheet" href="{{ asset('css/theme.css') }}?v={{ @filemtime(public_path('css/theme.css')) }}" />
@@ -827,10 +833,15 @@
                      onerror="this.style.display='none';" />
                 <span class="kry-brand-text">
                     <strong>PLN Nusantara Power</strong>
-                    <small>Portal Karyawan</small>
+                    <small>Portal {{ $karyawanUser['role'] ?? 'Karyawan' }}</small>
                 </span>
             </a>
 
+            @php
+                /* Role Security tidak bertemu tamu — menu Kunjungan Tamu
+                   dan tautan "Lihat semua kunjungan" disembunyikan. */
+                $isSecurityPortal = strcasecmp((string) ($karyawanUser['role'] ?? ''), \App\Models\User::SECURITY_ROLE) === 0;
+            @endphp
             <nav class="kry-nav" aria-label="Menu utama portal">
                 <a href="{{ route('karyawan.dashboard') }}"
                    class="kry-nav-link {{ request()->routeIs('karyawan.dashboard') ? 'active' : '' }}">
@@ -847,10 +858,12 @@
                 {{-- Kunjungan Tamu — khusus portal karyawan: daftar tamu
                      dari form registrasi publik yang menunjuk akun INI
                      sebagai orang yang ditemui. --}}
+                @unless ($isSecurityPortal)
                 <a href="{{ route('karyawan.kunjungan-tamu') }}"
                    class="kry-nav-link {{ request()->routeIs('karyawan.kunjungan-tamu') ? 'active' : '' }}">
                     <i class="fas fa-door-open"></i> Kunjungan Tamu
                 </a>
+                @endunless
 
                 {{-- DROPDOWN AKSES ADMIN — muncul jika karyawan punya minimal
                      satu permission admin konten ATAU permission ekstra di
@@ -869,10 +882,10 @@
                         ['permission' => 'announcements.create', 'label' => 'Buat Pengumuman', 'route' => 'karyawan.announcements.create', 'icon' => 'fa-plus'],
                         ['permission' => 'galleries.view', 'label' => 'Kelola Galeri', 'route' => 'karyawan.galeri.index', 'icon' => 'fa-images'],
                         ['permission' => 'tamu.view', 'label' => 'Data Tamu', 'route' => 'karyawan.tamu.index', 'icon' => 'fa-id-card'],
-                        ['permission' => 'hari_libur.view', 'label' => 'Hari Libur', 'route' => 'admin.hari-libur.index', 'icon' => 'fa-calendar-xmark'],
-                        ['permission' => 'users.view', 'label' => 'Pengguna', 'route' => 'admin.users.index', 'icon' => 'fa-users'],
-                        ['permission' => 'work_links.view', 'label' => 'Link Kerja', 'route' => 'admin.work-links.index', 'icon' => 'fa-link'],
-                        ['permission' => 'karyawan_data.view', 'label' => 'Data Karyawan', 'route' => 'admin.karyawan_data.index', 'icon' => 'fa-users-gear'],
+                        ['permission' => 'hari_libur.view', 'label' => 'Hari Libur', 'route' => 'karyawan.hari-libur.index', 'icon' => 'fa-calendar-xmark'],
+                        ['permission' => 'users.view', 'label' => 'Pengguna', 'route' => 'karyawan.users.index', 'icon' => 'fa-users'],
+                        ['permission' => 'work_links.view', 'label' => 'Link Kerja', 'route' => 'karyawan.work-links.index', 'icon' => 'fa-link'],
+                        ['permission' => 'karyawan_data.view', 'label' => 'Data Karyawan', 'route' => 'karyawan.karyawan_data.index', 'icon' => 'fa-users-gear'],
                         ['permission' => 'master_bidang.view', 'label' => 'Master Bidang', 'route' => 'admin.master_bidang.index', 'icon' => 'fa-sitemap'],
                         ['permission' => 'master_jabatan.view', 'label' => 'Master Jabatan', 'route' => 'admin.master_jabatan.index', 'icon' => 'fa-user-tie'],
                         ['permission' => 'activity_logs.view', 'label' => 'Log Aktivitas', 'route' => 'admin.activity-logs.index', 'icon' => 'fa-clipboard-list'],
@@ -954,11 +967,13 @@
                                 </div>
                             @endforelse
                         </div>
+                        @unless ($isSecurityPortal)
                         <div class="kry-notif-foot">
                             <a href="{{ route('karyawan.kunjungan-tamu') }}">
                                 Lihat semua kunjungan <i class="fas fa-arrow-right" aria-hidden="true"></i>
                             </a>
                         </div>
+                        @endunless
                     </div>
                 </div>
 
@@ -1368,6 +1383,7 @@
          cache memori per halaman, micro-transition 60ms --}}
     <script src="{{ asset('js/router.js') }}" defer></script>
 
+    @stack('vendor_scripts')
     @stack('scripts')
 </body>
 </html>

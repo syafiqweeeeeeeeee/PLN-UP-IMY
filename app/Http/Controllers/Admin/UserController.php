@@ -17,12 +17,24 @@ use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
+    /** Prefix nama view — di-override modul Portal Karyawan. */
+    protected function viewPrefix(): string
+    {
+        return 'admin';
+    }
+
+    /** Prefix nama route — di-override modul Portal Karyawan. */
+    protected function routePrefix(): string
+    {
+        return 'admin';
+    }
+
     public function index()
     {
         Gate::authorize('users.view');
 
         $users = User::with('role')->latest()->paginate(10);
-        return view('admin.users.index', compact('users'));
+        return view($this->viewPrefix() . '.users.index', compact('users'));
     }
 
     /**
@@ -352,7 +364,7 @@ class UserController extends Controller
 
         $roles = $baseRoles->merge($otherRoles);
 
-        return view('admin.users.create', [
+        return view($this->viewPrefix() . '.users.create', [
             'roles'      => $roles,
             'menuMatrix' => MasterMenu::matrixForRoleForm(),
             'bidangs'    => self::masterBidangsForForm(),
@@ -437,7 +449,7 @@ class UserController extends Controller
         ]);
 
         // Selalu kembali ke Daftar Pengguna dengan notifikasi sukses.
-        return redirect()->route('admin.users.index')->with('success', 'Pengguna baru berhasil ditambahkan!');
+        return redirect()->route($this->routePrefix() . '.users.index')->with('success', 'Pengguna baru berhasil ditambahkan!');
     }
 
     public function show(User $user)
@@ -456,7 +468,7 @@ class UserController extends Controller
         /// halaman Detail Pengguna langsung menyajikan profil lengkap.
         $user->load(['role', 'employeeProfile']);
 
-        $response = response()->view('admin.users.show', compact('user'));
+        $response = response()->view($this->viewPrefix() . '.users.show', compact('user'));
 
         // Jangan pernah cache halaman yang menampilkan password sementara.
         if (session()->has('temporaryPassword')) {
@@ -508,7 +520,7 @@ class UserController extends Controller
 
         $roles = $baseRoles->merge($otherRoles);
 
-        return view('admin.users.edit', [
+        return view($this->viewPrefix() . '.users.edit', [
             'user'              => $user,
             'roles'             => $roles,
             'menuMatrix'        => MasterMenu::matrixForRoleForm(),
@@ -693,7 +705,7 @@ class UserController extends Controller
             return response()->json(['success' => true, 'message' => $message]);
         }
 
-        return redirect()->route('admin.users.index')->with('success', $message);
+        return redirect()->route($this->routePrefix() . '.users.index')->with('success', $message);
     }
 
     /**
@@ -713,7 +725,7 @@ class UserController extends Controller
                 return response()->json(['success' => false, 'message' => $message], 422);
             }
 
-            return redirect()->route('admin.users.index')->with('error', $message);
+            return redirect()->route($this->routePrefix() . '.users.index')->with('error', $message);
         }
 
         $newStatus = ! $user->isActive();
@@ -745,7 +757,7 @@ class UserController extends Controller
         }
 
         // Fallback form biasa: kembali ke Daftar Pengguna dengan flash message.
-        return redirect()->route('admin.users.index')->with('success', $message);
+        return redirect()->route($this->routePrefix() . '.users.index')->with('success', $message);
     }
 
     /**
@@ -786,7 +798,7 @@ class UserController extends Controller
                 return response()->json(['success' => false, 'message' => $failMessage], 422);
             }
 
-            return redirect()->route('admin.users.index')->with('error', $failMessage);
+            return redirect()->route($this->routePrefix() . '.users.index')->with('error', $failMessage);
         }
 
         // Password sementara dibuat SISTEM — acak & aman (Str::random
@@ -852,7 +864,7 @@ class UserController extends Controller
 
         $user->delete();
 
-        return redirect()->route('admin.users.index')
+        return redirect()->route($this->routePrefix() . '.users.index')
             ->with('success', 'Pengguna berhasil dihapus.');
     }
 }

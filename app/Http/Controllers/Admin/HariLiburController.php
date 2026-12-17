@@ -30,6 +30,18 @@ use Illuminate\View\View;
  */
 class HariLiburController extends Controller
 {
+    /** Prefix nama view — di-override modul Portal Karyawan. */
+    protected function viewPrefix(): string
+    {
+        return 'admin';
+    }
+
+    /** Prefix nama route — di-override modul Portal Karyawan. */
+    protected function routePrefix(): string
+    {
+        return 'admin';
+    }
+
     public function index(): View
     {
         $tanggalLibur = HariLibur::query()
@@ -37,7 +49,7 @@ class HariLiburController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('admin.hari-libur.index', [
+        return view($this->viewPrefix() . '.hari-libur.index', [
             'tanggalLibur' => $tanggalLibur,
             'total'        => $tanggalLibur->total(),
             'mendatang'    => HariLibur::whereDate('tanggal', '>=', today())->count(),
@@ -69,7 +81,7 @@ class HariLiburController extends Controller
                 . $libur->tanggal->format('Y-m-d') . '" (' . $libur->keterangan . ')',
         ]);
 
-        return redirect()->route('admin.hari-libur.index')
+        return redirect()->route($this->routePrefix() . '.hari-libur.index')
             ->with('success', $libur->isMasukKerja()
                 ? 'Hari kerja khusus berhasil ditambahkan — tanggal akhir pekan ini kini bisa dipilih pengunjung.'
                 : 'Tanggal merah berhasil ditambahkan.');
@@ -99,7 +111,7 @@ class HariLiburController extends Controller
                 . $validated['tanggal'] . '" menjadi (' . $validated['keterangan'] . ')',
         ]);
 
-        return redirect()->route('admin.hari-libur.index')
+        return redirect()->route($this->routePrefix() . '.hari-libur.index')
             ->with('success', 'Status tanggal berhasil diperbarui.');
     }
 
@@ -113,7 +125,7 @@ class HariLiburController extends Controller
             'description' => "menghapus hari libur \"{$tanggal}\"",
         ]);
 
-        return redirect()->route('admin.hari-libur.index')
+        return redirect()->route($this->routePrefix() . '.hari-libur.index')
             ->with('success', "Tanggal \"{$tanggal}\" berhasil dihapus.");
     }
 }

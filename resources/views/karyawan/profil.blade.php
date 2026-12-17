@@ -55,10 +55,35 @@
         padding: 3px 12px;
     }
 
-    .profil-page .profil-hak-akses {
-        margin: 7px 0 0;
+    .profil-page .profil-role-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 9px;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: #e6f6f9;
+        border: 1px solid #9ad9e3;
+        color: #0b6b7a;
         font-size: 0.74rem;
-        color: var(--kry-muted);
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    .profil-page .profil-role-badge i {
+        font-size: 0.72rem;
+    }
+
+    .profil-page .profil-role-badge strong {
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+
+    html.theme-dark .profil-page .profil-role-badge {
+        background: rgba(111, 203, 224, 0.14);
+        border-color: rgba(111, 203, 224, 0.4);
+        color: #9be3ef;
     }
 
     .profil-page .profil-side-divider {
@@ -314,7 +339,10 @@
                 <h2>{{ $user->name }}</h2>
                 <p class="profil-email">{{ $user->email }}</p>
                 <span class="kry-role-badge">{{ $karyawanUser['jabatan'] }}</span>
-                <p class="profil-hak-akses">Hak akses: {{ $karyawanUser['role'] ?? 'Karyawan' }}</p>
+                <span class="profil-role-badge">
+                    <i class="fas fa-user-shield" aria-hidden="true"></i>
+                    <span>Role: <strong>{{ $karyawanUser['role'] ?? 'Karyawan' }}</strong></span>
+                </span>
 
                 <hr class="profil-side-divider">
 

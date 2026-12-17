@@ -77,6 +77,18 @@ use Throwable;
  */
 class DataKaryawanController extends Controller
 {
+    /** Prefix nama view — di-override modul Portal Karyawan. */
+    protected function viewPrefix(): string
+    {
+        return 'admin';
+    }
+
+    /** Prefix nama route — di-override modul Portal Karyawan. */
+    protected function routePrefix(): string
+    {
+        return 'admin';
+    }
+
     /** Baris per halaman default (bisa diubah via ?per_page=50). */
     private const PER_PAGE = 25;
 
@@ -136,7 +148,7 @@ class DataKaryawanController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
-        $response = response()->view('admin.data-karyawan.index', [
+        $response = response()->view($this->viewPrefix() . '.data-karyawan.index', [
             'karyawans' => $karyawans,
             'filters' => $filters,
             // Halaman daftar hanya punya pencarian NID/NAMA + BIDANG,
@@ -264,7 +276,7 @@ class DataKaryawanController extends Controller
         // ikut agar tidak jatuh ke halaman kosong setelah baris pindah
         // status).
         return redirect()->route(
-            'admin.karyawan_data.index',
+            $this->routePrefix() . '.karyawan_data.index',
             $request->only(['status', 'q', 'bidang', 'per_page']),
         )->with(
             'success',
@@ -282,7 +294,7 @@ class DataKaryawanController extends Controller
     {
         Gate::authorize('karyawan_data.view');
 
-        return view('admin.data-karyawan.show', compact('karyawan'));
+        return view($this->viewPrefix() . '.data-karyawan.show', compact('karyawan'));
     }
 
     /* =========================================================
@@ -293,7 +305,7 @@ class DataKaryawanController extends Controller
     {
         Gate::authorize('karyawan_data.create');
 
-        return view('admin.data-karyawan.form', [
+        return view($this->viewPrefix() . '.data-karyawan.form', [
             'karyawan' => null,
             'genders' => Karyawan::GENDERS,
             'statusesKawin' => Karyawan::STATUSES_KAWIN,
@@ -314,7 +326,7 @@ class DataKaryawanController extends Controller
             'subject' => $karyawan,
         ]);
 
-        return redirect()->route('admin.karyawan_data.index')
+        return redirect()->route($this->routePrefix() . '.karyawan_data.index')
             ->with('success', 'Data karyawan berhasil ditambahkan.');
     }
 
@@ -322,7 +334,7 @@ class DataKaryawanController extends Controller
     {
         Gate::authorize('karyawan_data.edit');
 
-        return view('admin.data-karyawan.form', [
+        return view($this->viewPrefix() . '.data-karyawan.form', [
             'karyawan' => $karyawan,
             'genders' => Karyawan::GENDERS,
             'statusesKawin' => Karyawan::STATUSES_KAWIN,
@@ -343,7 +355,7 @@ class DataKaryawanController extends Controller
             'subject' => $karyawan,
         ]);
 
-        return redirect()->route('admin.karyawan_data.index')
+        return redirect()->route($this->routePrefix() . '.karyawan_data.index')
             ->with('success', 'Data karyawan berhasil diperbarui.');
     }
 
@@ -395,7 +407,7 @@ class DataKaryawanController extends Controller
             $message .= ' Akun pengguna terkait (' . $akunTerkait->pluck('email')->implode(', ') . ') juga ikut dihapus.';
         }
 
-        return redirect()->route('admin.karyawan_data.index')
+        return redirect()->route($this->routePrefix() . '.karyawan_data.index')
             ->with('success', $message);
     }
 
@@ -558,7 +570,7 @@ class DataKaryawanController extends Controller
 
         // Kata sandi sementara HANYA dikirim lewat session flash sekali
         // tampil — tidak masuk URL, log aplikasi, maupun activity log.
-        return redirect()->route('admin.karyawan_data.index')
+        return redirect()->route($this->routePrefix() . '.karyawan_data.index')
             ->with('success', "Akun pengguna untuk \"{$user->name}\" berhasil dibuat dengan role Karyawan.")
             ->with('new_account_credentials', [
                 'name' => $user->name,
@@ -913,7 +925,7 @@ class DataKaryawanController extends Controller
             }
         }
 
-        return redirect()->route('admin.karyawan_data.index')
+        return redirect()->route($this->routePrefix() . '.karyawan_data.index')
             ->with('success', $message)
             ->with('map_summary', [
                 'rows'          => $plan['rows'],
@@ -1105,14 +1117,14 @@ class DataKaryawanController extends Controller
         if ($parsed['error'] !== null) {
             // Format file tidak sesuai spesifikasi — ditolak dengan pesan
             // jelas SEBELUM baris apa pun divalidasi.
-            return redirect()->route('admin.karyawan_data.index')
+            return redirect()->route($this->routePrefix() . '.karyawan_data.index')
                 ->with('warning', $parsed['error']);
         }
 
         $rows = $parsed['rows'];
 
         if ($rows === []) {
-            return redirect()->route('admin.karyawan_data.index')
+            return redirect()->route($this->routePrefix() . '.karyawan_data.index')
                 ->with('warning', "File {$source} kosong atau hanya berisi baris header.");
         }
 
@@ -1251,7 +1263,7 @@ class DataKaryawanController extends Controller
             $message .= ' Sebagian nama bidang/jabatan belum terpetakan ke master — lihat ringkasan pemetaan di bawah.';
         }
 
-        return redirect()->route('admin.karyawan_data.index')
+        return redirect()->route($this->routePrefix() . '.karyawan_data.index')
             ->with('success', $message)
             ->with('import_summary', [
                 'total' => count($rows),

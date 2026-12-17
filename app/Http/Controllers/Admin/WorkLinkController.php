@@ -26,6 +26,18 @@ class WorkLinkController extends Controller
 {
     use ScopesToDepartment;
 
+    /** Prefix nama view — di-override modul Portal Karyawan. */
+    protected function viewPrefix(): string
+    {
+        return 'admin';
+    }
+
+    /** Prefix nama route — di-override modul Portal Karyawan. */
+    protected function routePrefix(): string
+    {
+        return 'admin';
+    }
+
     public function index(Request $request)
     {
         // Read: Admin Bidang dapat MELIHAT seluruh link (transparansi
@@ -52,7 +64,7 @@ class WorkLinkController extends Controller
 
         $links = $query->orderBy('category')->orderBy('title')->paginate(15)->withQueryString();
 
-        return view('admin.work_links.index', array_merge(
+        return view($this->viewPrefix() . '.work_links.index', array_merge(
             compact('links'),
             $this->bidangOptionsForUser()
         ));
@@ -60,7 +72,7 @@ class WorkLinkController extends Controller
 
     public function create()
     {
-        return view('admin.work_links.form', $this->formContext(null));
+        return view($this->viewPrefix() . '.work_links.form', $this->formContext(null));
     }
 
     public function store(Request $request)
@@ -80,7 +92,7 @@ class WorkLinkController extends Controller
             'subject'     => $link,
         ]);
 
-        return redirect()->route('admin.work-links.index')
+        return redirect()->route($this->routePrefix() . '.work-links.index')
             ->with('success', 'Link Kerja berhasil ditambahkan.');
     }
 
@@ -91,7 +103,7 @@ class WorkLinkController extends Controller
         // bidangnya sendiri.
         $this->authorizeWorkLinkAccess($work_link);
 
-        return view('admin.work_links.form', $this->formContext($work_link));
+        return view($this->viewPrefix() . '.work_links.form', $this->formContext($work_link));
     }
 
     public function update(Request $request, WorkLink $work_link)
@@ -122,7 +134,7 @@ class WorkLinkController extends Controller
             ]);
         }
 
-        return redirect()->route('admin.work-links.index')
+        return redirect()->route($this->routePrefix() . '.work-links.index')
             ->with('success', 'Link Kerja berhasil diperbarui.');
     }
 
@@ -191,7 +203,7 @@ class WorkLinkController extends Controller
 
         $work_link->delete();
 
-        return redirect()->route('admin.work-links.index')
+        return redirect()->route($this->routePrefix() . '.work-links.index')
             ->with('success', 'Link Kerja berhasil dihapus.');
     }
 

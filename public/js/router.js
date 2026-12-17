@@ -273,7 +273,7 @@
         if (entry.title) document.title = entry.title;
 
         // Remove old page-specific styles and inject new ones
-        Array.prototype.forEach.call(document.querySelectorAll('head style[data-pt-page]'), function (el) {
+        Array.prototype.forEach.call(document.querySelectorAll('head style[data-pt-page], head link[data-pt-page]'), function (el) {
             el.parentNode.removeChild(el);
         });
         if (entry.styles && entry.styles.length) {
