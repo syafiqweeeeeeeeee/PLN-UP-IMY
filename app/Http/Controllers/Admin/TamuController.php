@@ -205,7 +205,7 @@ class TamuController extends Controller
             'nik' => ['required', 'string', 'digits:16', 'unique:tamus,nik'],
             'nama' => ['required', 'string', 'max:150', new \App\Rules\PersonName()],
             // Selaras form registrasi publik: instansi & email wajib
-            'instansi' => ['required', 'string', 'max:150', new \App\Rules\OrganizationName()],
+            'instansi' => ['required', 'string', 'max:150', new \App\Rules\CompanyName()],
             'no_hp' => ['required', 'string', 'max:25', new \App\Rules\PhoneNumber()],
             'email' => ['required', 'email', 'max:150'],
             // Input manual admin: satu berkas pendukung (opsional) dengan
@@ -428,7 +428,7 @@ class TamuController extends Controller
             'nik' => ['required', 'string', 'digits:16', 'unique:tamus,nik,' . $tamu->id],
             'nama' => ['required', 'string', 'max:150', new \App\Rules\PersonName()],
             // Selaras form registrasi publik: instansi & email wajib
-            'instansi' => ['required', 'string', 'max:150', new \App\Rules\OrganizationName()],
+            'instansi' => ['required', 'string', 'max:150', new \App\Rules\CompanyName()],
             'no_hp' => ['required', 'string', 'max:25', new \App\Rules\PhoneNumber()],
             'email' => ['required', 'email', 'max:150'],
             'dokumen' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,zip,rar,jpg,jpeg,png', 'max:10240'],

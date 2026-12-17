@@ -1137,13 +1137,13 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" style="font-size:0.78rem; font-weight:600;">Nama Lengkap <span class="text-danger">*</span></label>
-                        <input type="text" name="nama" required autocomplete="name" class="form-control @error('nama') is-invalid @enderror"
+                        <input type="text" name="nama" required autocomplete="name" maxlength="150" oninput="this.value=this.value.replace(/[^A-Za-z'\- ]/g,'');" class="form-control @error('nama') is-invalid @enderror"
                                value="{{ old('nama') }}" placeholder="Nama sesuai KTP" style="font-size:0.85rem;">
                         @error('nama')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" style="font-size:0.78rem; font-weight:600;">Perusahaan / Instansi <span class="text-danger">*</span></label>
-                        <input type="text" name="instansi" required autocomplete="organization" class="form-control @error('instansi') is-invalid @enderror"
+                        <input type="text" name="instansi" required autocomplete="organization" maxlength="150" oninput="this.value=this.value.replace(/[^A-Za-z0-9 ]/g,'');" class="form-control @error('instansi') is-invalid @enderror"
                                value="{{ old('instansi') }}" placeholder="Nama instansi asal" style="font-size:0.85rem;">
                         @error('instansi')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
@@ -1245,7 +1245,8 @@
                     <div class="col-md-6">
                         <label class="form-label" style="font-size:0.78rem; font-weight:600;">Orang yang Ditemui <small class="text-muted" style="text-transform:none;">(opsional)</small></label>
                         <div class="tamu-dd-wrap" style="position:relative;">
-                            <input type="text" name="orang_ditemui" id="add-orang_ditemui"
+                            <input type="text" name="orang_ditemui" id="add-orang_ditemui" maxlength="150"
+                                   oninput="this.value=this.value.replace(/[^A-Za-z'\- ]/g,'');"
                                    value="{{ old('orang_ditemui') }}" autocomplete="off"
                                    placeholder="Nama orang yang ditemui"
                                    class="form-control tamu-dd-input @error('orang_ditemui') is-invalid @enderror"
@@ -1306,12 +1307,12 @@
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" style="font-size:0.78rem; font-weight:600;">Nama Lengkap <span class="text-danger">*</span></label>
-                        <input type="text" name="nama" id="edit-nama" required autocomplete="name" class="form-control"
+                        <input type="text" name="nama" id="edit-nama" required autocomplete="name" maxlength="150" oninput="this.value=this.value.replace(/[^A-Za-z'\- ]/g,'');" class="form-control"
                                placeholder="Nama sesuai KTP" style="font-size:0.85rem;">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" style="font-size:0.78rem; font-weight:600;">Perusahaan / Instansi <span class="text-danger">*</span></label>
-                        <input type="text" name="instansi" id="edit-instansi" required autocomplete="organization" class="form-control"
+                        <input type="text" name="instansi" id="edit-instansi" required autocomplete="organization" maxlength="150" oninput="this.value=this.value.replace(/[^A-Za-z0-9 ]/g,'');" class="form-control"
                                placeholder="Nama instansi asal" style="font-size:0.85rem;">
                     </div>
                     <div class="col-md-6">
@@ -1402,7 +1403,8 @@
                     <div class="col-md-6">
                         <label class="form-label" style="font-size:0.78rem; font-weight:600;">Orang yang Ditemui <small class="text-muted" style="text-transform:none;">(opsional)</small></label>
                         <div class="tamu-dd-wrap" style="position:relative;">
-                            <input type="text" name="orang_ditemui" id="edit-orang_ditemui"
+                            <input type="text" name="orang_ditemui" id="edit-orang_ditemui" maxlength="150"
+                                   oninput="this.value=this.value.replace(/[^A-Za-z'\- ]/g,'');"
                                    value="" autocomplete="off"
                                    placeholder="Nama orang yang ditemui"
                                    class="form-control tamu-dd-input"

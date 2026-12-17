@@ -247,6 +247,53 @@ class KaryawanPortalTest extends TestCase
             ->assertSee('target="_blank"', false);
     }
 
+    public function test_portal_link_page_shows_master_bidang_links_for_user_without_legacy_sub_department(): void
+    {
+        $induk = \App\Models\Bidang::create([
+            'nama' => 'BIDANG ENJINIRING',
+            'department_code' => 'engineering',
+        ]);
+        $sub = \App\Models\Bidang::create([
+            'nama' => 'SUB BIDANG SYSTEM OWNER',
+            'parent_id' => $induk->id,
+            'department_code' => 'engineering',
+        ]);
+
+        \App\Models\WorkLink::create([
+            'title' => 'Link Enjiniring',
+            'url' => 'https://enj.co.id',
+            'category' => 'khusus',
+            'bidang_id' => $induk->id,
+            'is_active' => true,
+        ]);
+        \App\Models\WorkLink::create([
+            'title' => 'Link System Owner',
+            'url' => 'https://so.co.id',
+            'category' => 'khusus',
+            'bidang_id' => $sub->id,
+            'is_active' => true,
+        ]);
+
+        // Akun terikat Master Bidang tetapi kolom legacy sub_department kosong.
+        $user = $this->karyawanUser([
+            'level_jabatan' => 'asisten_manager',
+            'department' => 'engineering',
+            'sub_department' => null,
+            'bidang_id' => $sub->id,
+        ]);
+
+        $this->actingAs($user)->get(route('karyawan.link'))
+            ->assertOk()
+            ->assertSee('Link Enjiniring')
+            ->assertSee('Link System Owner')
+            ->assertSee('SYSTEM OWNER')
+            ->assertSee('Akses Semua Link')
+            ->assertSee('data-filter="engineering:bidang-' . $sub->id . '"', false)
+            ->assertDontSee('Link terkunci pada sub-bidang Anda')
+            ->assertDontSee('Kumpulan tautan aplikasi dan web internal')
+            ->assertSee('var DEFAULT = "umum";', false);
+    }
+
     /* =========================================================
        HIRARKI ORGANISASI — FILTERING KONTEN PORTAL
        ========================================================= */

@@ -210,6 +210,7 @@
                         <i class="fas fa-user icon"></i>
                         <input type="text" id="name" name="name"
                                class="form-input"
+                               maxlength="255" oninput="this.value=this.value.replace(/[^A-Za-z'\- ]/g,'');"
                                value="{{ old('name', $user->name ?? '') }}"
                                {{ $isLockedEdit ? 'readonly' : 'required' }}
                                autocomplete="name" placeholder="Nama lengkap pengguna...">

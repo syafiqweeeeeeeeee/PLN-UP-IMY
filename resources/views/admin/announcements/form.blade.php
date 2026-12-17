@@ -239,17 +239,20 @@
             @enderror
         </div>
 
-        {{-- ===== BIDANG PEMILIK (RBAC Admin Delegasi) =====
-             Admin Bidang: terkunci pada bidangnya (hidden input).
-             Super Admin: bebas pilih bidang pemilik / global. --}}
+        {{-- ===== BIDANG PEMILIK (MASTER BIDANG) =====
+             Admin Bidang: terkunci pada bidangnya (radio target pembaca).
+             Super Admin: bebas pilih bidang dari Master Bidang / global. --}}
         <div class="form-group">
             <label class="form-group-label">
                 Bidang Pemilik
-                @if ($lockedDepartment)
-                    <span class="optional"><i class="fas fa-lock" style="font-size:0.7rem;"></i> terkunci ({{ \App\Models\User::DEPARTMENTS[$lockedDepartment] ?? $lockedDepartment }})</span>
+                @if ($lockedDepartment || $lockedBidang)
+                    <span class="optional"><i class="fas fa-lock" style="font-size:0.7rem;"></i> terkunci ({{ $lockedLabel }})</span>
                 @endif
             </label>
-            @if ($lockedDepartment)
+            @if ($lockedDepartment || $lockedBidang)
+                @php
+                    $targetUmum = old('target_audience', ($announcement?->department_id === null && $announcement?->bidang_id === null) ? 'umum' : 'bidang') === 'umum';
+                @endphp
                 {{-- Admin Bidang (mis. Admin SDM): pilih target pembaca —
                      "Semua Karyawan (Umum)" = global (semua pegawai portal
                      bisa membaca, pengelolaan tetap milik bidangnya) atau
@@ -257,16 +260,16 @@
                 <div class="category-pills">
                     <div class="category-pill">
                         <input type="radio" name="target_audience" value="umum" id="target-audience-umum"
-                               {{ old('target_audience', $announcement?->department_id === null ? 'umum' : 'bidang') === 'umum' ? 'checked' : '' }}>
+                               {{ $targetUmum ? 'checked' : '' }}>
                         <label for="target-audience-umum" class="category-pill-label target-audience-umum">
                             <i class="fas fa-users"></i> Semua Karyawan (Umum)
                         </label>
                     </div>
                     <div class="category-pill">
                         <input type="radio" name="target_audience" value="bidang" id="target-audience-bidang"
-                               {{ old('target_audience', $announcement?->department_id === null ? 'umum' : 'bidang') === 'bidang' ? 'checked' : '' }}>
+                               {{ ! $targetUmum ? 'checked' : '' }}>
                         <label for="target-audience-bidang" class="category-pill-label target-audience-bidang">
-                            <i class="fas fa-user-lock"></i> Khusus Bidang {{ \App\Models\User::DEPARTMENTS[$lockedDepartment] ?? $lockedDepartment }}
+                            <i class="fas fa-user-lock"></i> Khusus Bidang {{ $lockedLabel }}
                         </label>
                     </div>
                 </div>
@@ -275,22 +278,22 @@
                     "Semua Karyawan (Umum)" tampil untuk seluruh pegawai di Portal Karyawan (mis. edaran cuti, jam kerja, BPJS) · "Khusus Bidang" hanya untuk internal bidang Anda.
                 </div>
             @else
-                <select name="department_id" class="form-input" style="max-width:360px;">
+                <select name="bidang_id" class="form-input" style="max-width:360px;">
                     <option value="">— Global (semua bidang) —</option>
-                    @foreach (\App\Models\User::DEPARTMENTS as $deptKey => $deptLabel)
-                        @php
-                            $deptId = \App\Models\Department::byCode($deptKey)?->id;
-                            $selected = old('department_id', $announcement?->department_id) == $deptId ? 'selected' : '';
-                        @endphp
-                        @if ($deptId)
-                            <option value="{{ $deptId }}" {{ $selected }}>{{ $deptLabel }}</option>
-                        @endif
+                    @foreach ($bidangOptions as $option)
+                        <option value="{{ $option['id'] }}"
+                            {{ (string) old('bidang_id', $announcement?->bidang_id) === (string) $option['id'] ? 'selected' : '' }}>
+                            {{ $option['depth'] > 0 ? str_repeat('— ', $option['depth']) : '' }}{{ $option['nama'] }}
+                        </option>
                     @endforeach
                 </select>
                 <div class="form-hint flex">
                     <i class="far fa-lightbulb"></i>
-                    Pilih bidang untuk mendelegasikan pengelolaan pengumuman ini ke Admin Bidang terkait.
+                    Pilih bidang dari Master Bidang — pengumuman tampil untuk karyawan di bidang tersebut beserta sub-bidang di bawahnya.
                 </div>
+                @error('bidang_id')
+                    <div class="form-error"><i class="fas fa-exclamation-circle"></i> {{ $message }}</div>
+                @enderror
             @endif
         </div>
     </div>

@@ -49,7 +49,16 @@ class ScopedToUserDepartment implements Scope
         }
 
         if ($user->bidangCode() === null) {
-            return; // Tanpa pengikatan bidang (akun legacy) — perilaku lama.
+            // WorkLink & Announcement: akun yang terikat Master Bidang
+            // (bidang_id) tetap wajib di-scope meski kolom legacy
+            // `department` kosong.
+            $masterScopedModel = ($model instanceof \App\Models\WorkLink
+                    || $model instanceof \App\Models\Announcement)
+                && $user->bidang_id !== null;
+
+            if (! $masterScopedModel) {
+                return; // Tanpa pengikatan bidang (akun legacy) — perilaku lama.
+            }
         }
 
         if (! method_exists($model, 'applyDataScoping')) {

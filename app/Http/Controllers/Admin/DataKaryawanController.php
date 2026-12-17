@@ -674,7 +674,7 @@ class DataKaryawanController extends Controller
 
             'jenjang_jabatan' => ['nullable', 'string', 'max:50', new \App\Rules\OrganizationName()],
             'grade' => ['nullable', 'string', 'max:30', new \App\Rules\OrganizationName()],
-            'institusi' => ['nullable', 'string', 'max:100', new \App\Rules\OrganizationName()],
+            'institusi' => ['nullable', 'string', 'max:100', new \App\Rules\CompanyName()],
             'organik' => ['nullable', 'string', 'max:100', new \App\Rules\OrganizationName()],
             'unit' => ['nullable', 'string', 'max:100', new \App\Rules\OrganizationName()],
 

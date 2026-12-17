@@ -26,12 +26,14 @@ class Announcement extends Model
         'published_at',
         'author_user_id',
         'department_id',
+        'bidang_id',
     ];
 
     protected $casts = [
         'is_published'  => 'boolean',
         'target_publication' => 'string',
         'department_id' => 'integer',
+        'bidang_id' => 'integer',
         'published_at'  => 'datetime',
         'created_at'    => 'datetime',
         'updated_at'    => 'datetime',
@@ -40,6 +42,12 @@ class Announcement extends Model
     public function departmentRef(): BelongsTo
     {
         return $this->belongsTo(Department::class, 'department_id');
+    }
+
+    /** Bidang target pembaca dari Master Bidang (NULL = global). */
+    public function bidang(): BelongsTo
+    {
+        return $this->belongsTo(Bidang::class, 'bidang_id');
     }
 
     public function authorUser(): BelongsTo
@@ -64,9 +72,39 @@ class Announcement extends Model
      */
     public function applyDataScoping(Builder $query, User $user): void
     {
-        $query->where(function (Builder $q) use ($user) {
-            $q->whereNull('department_id')
-              ->orWhere('department_id', $user->bidangId());
+        $userDepartmentId = $user->bidangId(); // legacy departments.id
+        $userBidangIds    = [];
+
+        if ($user->bidang_id !== null) {
+            $bidang = Bidang::query()->find($user->bidang_id);
+            $userBidangIds = $bidang !== null
+                ? $bidang->accessScopeIds()
+                : [(int) $user->bidang_id];
+        }
+
+        $query->where(function (Builder $q) use ($userDepartmentId, $userBidangIds) {
+            // Global: tidak menarget bidang mana pun.
+            $q->where(function (Builder $q2) {
+                $q2->whereNull('bidang_id')->whereNull('department_id');
+            });
+
+            // Target Master Bidang: bidang target berada pada jalur struktur user
+            // (bidang sendiri, induk/atasan, atau sub-bidang di bawahnya).
+            if ($userBidangIds !== []) {
+                $q->orWhereIn('bidang_id', $userBidangIds);
+            } elseif ($userDepartmentId !== null) {
+                // Akun legacy tanpa bidang_id master: cocokkan department legacy.
+                $q->orWhere(function (Builder $q2) use ($userDepartmentId) {
+                    $q2->whereNotNull('bidang_id')->where('department_id', $userDepartmentId);
+                });
+            }
+
+            // Pengumuman legacy (belum terpetakan ke Master Bidang).
+            if ($userDepartmentId !== null) {
+                $q->orWhere(function (Builder $q2) use ($userDepartmentId) {
+                    $q2->whereNull('bidang_id')->where('department_id', $userDepartmentId);
+                });
+            }
         });
     }
 

@@ -59,6 +59,21 @@ final class InputGuard
     }
 
     /**
+     * Nama perusahaan/instansi (form registrasi tamu): hanya huruf
+     * Unicode, angka, dan spasi tunggal — tanpa simbol atau tanda baca.
+     */
+    public static function isCompanyName(string $value): bool
+    {
+        $value = self::normalizeLine($value);
+
+        if ($value === '') {
+            return false;
+        }
+
+        return preg_match('/^[\p{L}\p{N}](?:[\p{L}\p{N} ]*[\p{L}\p{N}])?$/u', $value) === 1;
+    }
+
+    /**
      * Nama instansi/bidang/jabatan/unit: huruf, angka, spasi tunggal, dan
      * tanda baca umum organisasi (.,'()/&-) — tanpa simbol injeksi/tag.
      */

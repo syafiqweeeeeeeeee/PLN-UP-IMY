@@ -1129,6 +1129,7 @@
                             <div class="pln-input-icon">
                                 <i class="fas fa-building"></i>
                                 <input type="text" id="instansi" name="instansi" value="{{ old('instansi') }}"
+                                       maxlength="150"
                                        placeholder="Nama instansi asal" autocomplete="organization" required
                                        data-i18n-placeholder="form.ph_instansi"
                                        class="pln-input @error('instansi') has-error @enderror" />
@@ -3241,14 +3242,14 @@
         var nohpInput = document.getElementById('no_hp');
         if (nohpInput) nohpInput.addEventListener('input', function () { this.value = this.value.replace(/[^0-9+\-\s()]/g, '').slice(0, 25); });
 
-        /* ===== NAMA LENGKAP: hanya huruf, angka, spasi, strip (-), apostrof (')
-           Filter real-time pada ketikan, paste, drag-drop, dan autofill —
-           posisi kursor dipertahankan agar mengetik tetap nyaman. */
+        /* ===== NAMA LENGKAP: hanya huruf, spasi, strip (-), apostrof (')
+           Tanpa angka dan simbol. Filter real-time pada ketikan, paste,
+           drag-drop, dan autofill — posisi kursor dipertahankan. */
         (function () {
             var namaInput = document.getElementById('nama');
             if (!namaInput) return;
 
-            var POLA_TERLARANG = /[^A-Za-z0-9'\- ]/g;
+            var POLA_TERLARANG = /[^A-Za-z'\- ]/g;
 
             function bersihkanNama(teks) {
                 return String(teks || '').replace(POLA_TERLARANG, '');
@@ -3320,6 +3321,82 @@
 
             // Bersihkan nilai lama (old()) bila membawa karakter terlarang.
             sanitasiNama();
+        })();
+
+        /* ===== NAMA PERUSAHAAN / INSTANSI: hanya huruf, angka, dan spasi
+           (tanpa simbol/tanda baca). Filter real-time pada ketikan, paste,
+           drag-drop, dan autofill — posisi kursor dipertahankan. */
+        (function () {
+            var instansiInput = document.getElementById('instansi');
+            if (!instansiInput) return;
+
+            var POLA_TERLARANG = /[^A-Za-z0-9 ]/g;
+
+            function bersihkanInstansi(teks) {
+                return String(teks || '').replace(POLA_TERLARANG, '');
+            }
+
+            function sanitasiInstansi() {
+                var nilaiAsli = instansiInput.value;
+                var bersih = bersihkanInstansi(nilaiAsli);
+                if (bersih === nilaiAsli) return;
+
+                var posisi = instansiInput.selectionStart;
+                var validSebelumKursor = posisi === null
+                    ? 0
+                    : bersihkanInstansi(nilaiAsli.slice(0, posisi)).length;
+
+                instansiInput.value = bersih;
+                if (posisi !== null && document.activeElement === instansiInput) {
+                    try {
+                        instansiInput.setSelectionRange(validSebelumKursor, validSebelumKursor);
+                    } catch (e) {}
+                }
+            }
+
+            instansiInput.addEventListener('beforeinput', function (e) {
+                if (e.isComposing) return;
+                if (!e.inputType || e.inputType.indexOf('insert') !== 0) return;
+                if (typeof e.data !== 'string' || e.data === '') return;
+
+                if (bersihkanInstansi(e.data) !== e.data) {
+                    e.preventDefault();
+                    var valid = bersihkanInstansi(e.data);
+                    if (!valid) return;
+
+                    var start = instansiInput.selectionStart != null ? instansiInput.selectionStart : instansiInput.value.length;
+                    var end = instansiInput.selectionEnd != null ? instansiInput.selectionEnd : start;
+                    if (typeof instansiInput.setRangeText === 'function') {
+                        instansiInput.setRangeText(valid, start, end, 'end');
+                    } else {
+                        instansiInput.value = instansiInput.value.slice(0, start) + valid + instansiInput.value.slice(end);
+                    }
+                    instansiInput.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            });
+
+            instansiInput.addEventListener('input', sanitasiInstansi);
+
+            instansiInput.addEventListener('paste', function (e) {
+                var cd = e.clipboardData || window.clipboardData;
+                if (!cd) return;
+                var teks = cd.getData('text');
+                if (teks === '') return;
+                e.preventDefault();
+
+                var bersih = bersihkanInstansi(teks);
+                var start = instansiInput.selectionStart != null ? instansiInput.selectionStart : instansiInput.value.length;
+                var end = instansiInput.selectionEnd != null ? instansiInput.selectionEnd : start;
+                if (typeof instansiInput.setRangeText === 'function') {
+                    instansiInput.setRangeText(bersih, start, end, 'end');
+                } else {
+                    instansiInput.value = instansiInput.value.slice(0, start) + bersih + instansiInput.value.slice(end);
+                }
+                sanitasiInstansi();
+                instansiInput.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+
+            sanitasiInstansi();
         })();
     })();
 </script>@endpush

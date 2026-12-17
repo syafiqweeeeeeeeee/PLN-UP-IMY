@@ -1059,7 +1059,7 @@
                             </div>
                             <div class="col-md-8">
                                 <label class="ep-form-label" for="ep_nama">NAMA</label>
-                                <input type="text" id="ep_nama" name="nama" value="{{ old('nama', $epPrefill['nama'] ?? '') }}" class="form-control form-control-sm" maxlength="150">
+                                <input type="text" id="ep_nama" name="nama" value="{{ old('nama', $epPrefill['nama'] ?? '') }}" class="form-control form-control-sm" maxlength="150" oninput="this.value=this.value.replace(/[^A-Za-z'\- ]/g,'');">
                                 <small style="font-size: 0.7rem; color: #9ca3af;">Nama di sini ikut memperbarui nama akun utama ({{ $user->name }}) saat disimpan.</small>
                             </div>
                         </div>
@@ -1109,7 +1109,7 @@
                             </div>
                             <div class="col-md-4">
                                 <label class="ep-form-label" for="ep_institusi">Institusi</label>
-                                <input type="text" id="ep_institusi" name="institusi" value="{{ old('institusi', $epPrefill['institusi'] ?? '') }}" class="form-control form-control-sm" maxlength="100">
+                                <input type="text" id="ep_institusi" name="institusi" value="{{ old('institusi', $epPrefill['institusi'] ?? '') }}" class="form-control form-control-sm" maxlength="100" oninput="this.value=this.value.replace(/[^A-Za-z0-9 ]/g,'');">
                             </div>
                             <div class="col-md-4">
                                 <label class="ep-form-label" for="ep_fte">FTE</label>

@@ -31,7 +31,7 @@ class PortalContentService
     {
         return [
             'all'         => 'Semua Link',
-            'umum'        => 'Akses Umum',
+            'umum'        => 'Akses Semua Link',
             'operasi'     => 'Bidang Operasi',
             'pemeliharaan'=> 'Bidang Pemeliharaan',
             'keuangan'    => 'Keuangan & Adm',
@@ -220,11 +220,12 @@ class PortalContentService
     /**
      * Level akses link user untuk UI filter halaman Link Kerja.
      *
-     * @return array{scope: string, mode: string, subKeys: array<int, string>, activeKey: ?string}
+     * @return array{scope: string, mode: string, subKeys: array<int, string>, activeKey: ?string, label?: ?string}
      *         scope     → 'all' | 'department' | 'sub'
      *         mode      → 'tabs' (bisa berpindah) | 'locked' (terkunci)
      *         subKeys   → daftar kode sub-bidang yang bisa diakses (untuk tabs)
-     *         activeKey → sub-bidang aktif user (level terikat sub); null jika tidak relevan
+     *         activeKey → kunci filter aktif user (department:sub); null jika tidak relevan
+     *         label     → label tab sub-bidang dari Master Bidang (bila kolom legacy kosong)
      */
     public static function linkAccessFor(?\App\Models\User $user): array
     {
@@ -237,27 +238,77 @@ class PortalContentService
             return ['scope' => 'all', 'mode' => 'tabs', 'subKeys' => [], 'activeKey' => null];
         }
 
+        $identity   = self::linkIdentity($user);
+        $department = $identity['department'];
+        $subKey     = $identity['subKey'];
+
         // Manager Bidang: tab penuh dalam bidangnya (Semua + per sub-bidang).
         if ($user->level_jabatan === 'manager_bidang') {
             return [
                 'scope'     => 'department',
                 'mode'      => 'tabs',
-                'subKeys'   => array_keys(\App\Models\User::SUB_DEPARTMENTS[$user->department] ?? []),
+                'subKeys'   => array_keys(\App\Models\User::SUB_DEPARTMENTS[$department] ?? []),
                 'activeKey' => null,
             ];
         }
 
-        // Asisten Manager / Staf (legacy 'staf_spv'): terkunci di sub-bidang sendiri.
-        if (\App\Models\User::subDepartmentRequired($user->level_jabatan) && $user->department && $user->sub_department) {
+        // Asisten Manager / Staf (legacy 'staf_spv') — atau akun yang
+        // terikat Master Bidang (bidang_id) tanpa kolom legacy lengkap:
+        // terkunci di bidang/sub-bidang sendiri.
+        $hasMasterBinding = $user->bidang_id !== null;
+
+        if ($department !== null && $subKey !== null
+            && (\App\Models\User::subDepartmentRequired($user->level_jabatan) || $hasMasterBinding)) {
             return [
                 'scope'     => 'sub',
                 'mode'      => 'locked',
-                'subKeys'   => [$user->sub_department],
-                'activeKey' => $user->sub_department,
+                'subKeys'   => [$subKey],
+                'activeKey' => $department . ':' . $subKey,
+                'label'     => $identity['label'],
             ];
         }
 
         return ['scope' => 'umum', 'mode' => 'locked', 'subKeys' => [], 'activeKey' => null];
+    }
+
+    /**
+     * Identitas bidang/sub-bidang untuk UI filter link kerja.
+     *
+     * Utamakan kolom legacy (department/sub_department); bila kosong,
+     * turunkan dari pengikatan Master Bidang (users.bidang_id) agar akun
+     * yang hanya terikat master tetap mendapat tab unitnya sendiri dan
+     * tidak jatuh ke "Akses Umum" (yang menyembunyikan link khusus).
+     *
+     * @return array{department: ?string, subCode: ?string, subKey: ?string, label: ?string}
+     */
+    private static function linkIdentity(\App\Models\User $user): array
+    {
+        $bidang = $user->bidang_id !== null
+            ? \App\Models\Bidang::query()->find($user->bidang_id)
+            : null;
+
+        $department = $user->department ?: $bidang?->departmentCode();
+        $subCode    = $user->sub_department ?: $bidang?->subDepartmentCode();
+
+        $subKey = $subCode;
+        $label  = null;
+
+        if ($subKey === null && $bidang !== null) {
+            // Kunci tab sintetis yang stabil untuk baris Master Bidang.
+            $subKey = 'bidang-' . $bidang->id;
+            $label  = trim((string) preg_replace('/^(SUB\s+BIDANG|BIDANG)\s+/i', '', $bidang->nama));
+
+            if ($label === '') {
+                $label = $bidang->nama;
+            }
+        }
+
+        return [
+            'department' => $department,
+            'subCode'    => $subCode,
+            'subKey'     => $subKey,
+            'label'      => $label,
+        ];
     }
 
     /**
@@ -288,8 +339,8 @@ class PortalContentService
             return $filters;
         }
 
-        // Staf/Asmen/Spv (terkunci) atau scope terbatas → tab miliknya saja + umum.
-        $filters = ['umum' => 'Akses Umum'];
+        // Staf/Asmen/Spv (terkunci) atau scope terbatas → tab miliknya saja + semua link.
+        $filters = ['umum' => 'Akses Semua Link'];
 
         if ($access['scope'] === 'department' && $user->department) {
             // Manager Bidang: satu tab per sub-bidang bidangnya + "Semua Sub-Bidang".
@@ -306,11 +357,14 @@ class PortalContentService
                     )
                     : []);
         } elseif ($access['scope'] === 'sub') {
-            // Staf/Asmen/Spv: tab tunggal sub-bidang sendiri (terkunci).
-            $label = self::subDepartmentShortLabel($user->department, $user->sub_department)
-                ?? \App\Models\User::subDepartmentLabel($user->department, $user->sub_department)
+            // Staf/Asmen/Spv / akun terikat Master Bidang: tab tunggal
+            // unit sendiri (terkunci).
+            $identity = self::linkIdentity($user);
+            $label = $access['label']
+                ?? self::subDepartmentShortLabel($identity['department'], $identity['subCode'])
+                ?? \App\Models\User::subDepartmentLabel($identity['department'], $identity['subCode'])
                 ?? 'Sub-Bidang Saya';
-            $filters += [$user->department . ':' . $user->sub_department => $label];
+            $filters += [$access['activeKey'] => $label];
         }
 
         return $filters;

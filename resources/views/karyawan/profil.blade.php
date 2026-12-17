@@ -176,6 +176,23 @@
         pointer-events: none;
     }
 
+    /* ---- Mode lihat: field terkunci tampak jelas ---- */
+    .profil-page .kry-input[readonly] {
+        background: var(--kry-bg);
+        color: var(--kry-muted);
+        border-color: var(--kry-line);
+        cursor: default;
+        box-shadow: none;
+    }
+
+    .profil-page .kry-input[readonly]:focus {
+        border-color: var(--kry-line);
+        box-shadow: none;
+        outline: none;
+    }
+
+    .profil-page [hidden] { display: none !important; }
+
     /* ---- Action bar bawah ---- */
     .profil-action-bar {
         display: flex;
@@ -186,6 +203,13 @@
         margin-top: 16px;
         padding-top: 14px;
         border-top: 1px solid var(--kry-line);
+    }
+
+    .profil-action-group {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
     }
 
     .profil-btn-outline {
@@ -310,6 +334,7 @@
     @media (max-width: 640px) {
         .profil-form-grid { grid-template-columns: 1fr; }
         .profil-action-bar { flex-direction: column-reverse; align-items: stretch; }
+        .profil-action-group { flex-direction: column-reverse; width: 100%; }
         .profil-action-bar .profil-btn-outline,
         .profil-action-bar .kry-btn-primary { justify-content: center; width: 100%; }
         .profil-modal-foot { flex-direction: column-reverse; }
@@ -363,6 +388,10 @@
             </aside>
 
             {{-- Kartu informasi akun --}}
+            @php
+                // Mode edit otomatis terbuka bila ada error validasi pada field profil.
+                $profilEditing = $errors->has('name') || $errors->has('no_hp') || $errors->has('alamat');
+            @endphp
             <section class="kry-card kry-profile-form">
                 <h3><i class="fas fa-user" aria-hidden="true"></i> Informasi Akun</h3>
 
@@ -375,7 +404,9 @@
                         <div class="kry-field">
                             <label for="name">Nama Lengkap</label>
                             <input type="text" id="name" name="name" class="kry-input"
-                                   value="{{ old('name', $user->name) }}" required maxlength="255">
+                                   value="{{ old('name', $user->name) }}" data-original="{{ $user->name }}"
+                                   oninput="this.value=this.value.replace(/[^A-Za-z'\- ]/g,'');"
+                                   required maxlength="255" @if (! $profilEditing) readonly @endif>
                             @error('name')
                                 <div class="kry-field-error"><i class="fas fa-circle-exclamation"></i> {{ $message }}</div>
                             @enderror
@@ -392,8 +423,9 @@
                         <div class="kry-field">
                             <label for="no_hp">Nomor HP <span style="color:#dc2626;">*</span></label>
                             <input type="text" id="no_hp" name="no_hp" class="kry-input"
-                                   value="{{ old('no_hp', $user->no_hp) }}" maxlength="20"
-                                   placeholder="08xx-xxxx-xxxx" required>
+                                   value="{{ old('no_hp', $user->no_hp) }}" data-original="{{ $user->no_hp }}"
+                                   maxlength="20" placeholder="08xx-xxxx-xxxx" required
+                                   @if (! $profilEditing) readonly @endif>
                             @error('no_hp')
                                 <div class="kry-field-error"><i class="fas fa-circle-exclamation"></i> {{ $message }}</div>
                             @enderror
@@ -402,7 +434,9 @@
                         <div class="kry-field">
                             <label for="alamat">Alamat <span style="color:#dc2626;">*</span></label>
                             <textarea id="alamat" name="alamat" class="kry-input" rows="2"
-                                      maxlength="500" placeholder="Alamat domisili" required>{{ old('alamat', $user->alamat) }}</textarea>
+                                      data-original="{{ $user->alamat }}"
+                                      maxlength="500" placeholder="Alamat domisili" required
+                                      @if (! $profilEditing) readonly @endif>{{ old('alamat', $user->alamat) }}</textarea>
                             @error('alamat')
                                 <div class="kry-field-error"><i class="fas fa-circle-exclamation"></i> {{ $message }}</div>
                             @enderror
@@ -416,9 +450,22 @@
                             <i class="fas fa-key" aria-hidden="true"></i> Ganti Kata Sandi
                         </button>
 
-                        <button type="submit" class="kry-btn-primary">
-                            <i class="fas fa-floppy-disk" aria-hidden="true"></i> Simpan Perubahan
-                        </button>
+                        <div class="profil-action-group">
+                            <button type="button" class="profil-btn-outline" id="editProfilBtn"
+                                    @if ($profilEditing) hidden @endif>
+                                <i class="fas fa-pen" aria-hidden="true"></i> Edit Profil
+                            </button>
+
+                            <button type="button" class="profil-btn-outline" id="cancelEditProfilBtn"
+                                    @if (! $profilEditing) hidden @endif>
+                                <i class="fas fa-xmark" aria-hidden="true"></i> Batal
+                            </button>
+
+                            <button type="submit" class="kry-btn-primary" id="saveProfilBtn"
+                                    @if (! $profilEditing) hidden @endif>
+                                <i class="fas fa-floppy-disk" aria-hidden="true"></i> Simpan Perubahan
+                            </button>
+                        </div>
                     </div>
                 </form>
             </section>
@@ -479,6 +526,54 @@
 
     {{-- Hubungkan field modal ke form utama (tanpa form bersarang). --}}
     <script>
+        (function () {
+            var form = document.getElementById('profilForm');
+            if (!form) return;
+
+            var fields = ['name', 'no_hp', 'alamat'].map(function (id) {
+                return document.getElementById(id);
+            }).filter(Boolean);
+            var editBtn = document.getElementById('editProfilBtn');
+            var cancelBtn = document.getElementById('cancelEditProfilBtn');
+            var saveBtn = document.getElementById('saveProfilBtn');
+
+            if (fields.length === 3 && editBtn && cancelBtn && saveBtn) {
+                var isEditing = !editBtn.hidden;
+
+                function setEditing(editing) {
+                    isEditing = editing;
+                    fields.forEach(function (field) {
+                        if (editing) {
+                            field.removeAttribute('readonly');
+                        } else {
+                            field.setAttribute('readonly', 'readonly');
+                        }
+                    });
+                    editBtn.hidden = editing;
+                    cancelBtn.hidden = !editing;
+                    saveBtn.hidden = !editing;
+                }
+
+                editBtn.addEventListener('click', function () {
+                    setEditing(true);
+                    fields[0].focus();
+                });
+
+                cancelBtn.addEventListener('click', function () {
+                    fields.forEach(function (field) {
+                        field.value = field.getAttribute('data-original') || '';
+                    });
+                    setEditing(false);
+                });
+
+                // Setelah simpan berhasil server me-redirect ke halaman ini
+                // dalam mode lihat; sinkronkan juga state sebelum navigasi.
+                form.addEventListener('submit', function () {
+                    if (isEditing) setEditing(false);
+                });
+            }
+        })();
+
         (function () {
             var modal = document.getElementById('passwordModal');
             var form = document.getElementById('profilForm');

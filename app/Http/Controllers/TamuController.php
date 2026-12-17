@@ -7,6 +7,7 @@ use App\Models\HariLibur;
 use App\Models\Jabatan;
 use App\Models\Karyawan;
 use App\Models\Tamu;
+use App\Rules\CompanyName;
 use App\Rules\OrganizationName;
 use App\Rules\PersonName;
 use App\Rules\PhoneNumber;
@@ -114,7 +115,7 @@ class TamuController extends Controller
 
             // Nama: allowlist huruf, spasi tunggal, titik, strip (-), apostrof.
             'nama'     => ['required', 'string', 'max:150', new PersonName()],
-            'instansi' => ['required', 'string', 'max:150', new OrganizationName()],
+            'instansi' => ['required', 'string', 'max:150', new CompanyName()],
             'no_hp'    => ['required', 'string', 'max:25', new PhoneNumber()],
             'email'    => ['required', 'email', 'max:150'],
 

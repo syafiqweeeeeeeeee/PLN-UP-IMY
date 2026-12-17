@@ -169,28 +169,32 @@
             @enderror
         </div>
 
-        @if ($lockedDepartment)
+        @if ($lockedDepartment || $lockedBidang)
+        @php
+            $targetUmum = old('target_audience', ($announcement?->department_id === null && $announcement?->bidang_id === null) ? 'umum' : 'bidang') === 'umum';
+        @endphp
         {{-- ===== TARGET PEMBACA (terkunci pada bidang sendiri) =====
              Sama dengan form admin: karyawan terikat bidang hanya boleh
-             memilih "Semua Karyawan (Umum)" (global) atau "Khusus Bidang". --}}
+             memilih "Semua Karyawan (Umum)" (global) atau "Khusus Bidang"
+             (Master Bidang miliknya). --}}
         <div class="form-group">
             <label class="form-group-label">
                 Target Pembaca
-                <span class="optional"><i class="fas fa-lock" style="font-size:0.7rem;"></i> terkunci ({{ \App\Models\User::DEPARTMENTS[$lockedDepartment] ?? $lockedDepartment }})</span>
+                <span class="optional"><i class="fas fa-lock" style="font-size:0.7rem;"></i> terkunci ({{ $lockedLabel }})</span>
             </label>
             <div class="category-pills">
                 <div class="category-pill">
                     <input type="radio" name="target_audience" value="umum" id="target-audience-umum"
-                           {{ old('target_audience', $announcement?->department_id === null ? 'umum' : 'bidang') === 'umum' ? 'checked' : '' }}>
+                           {{ $targetUmum ? 'checked' : '' }}>
                     <label for="target-audience-umum" class="category-pill-label target-audience-umum">
                         <i class="fas fa-users"></i> Semua Karyawan (Umum)
                     </label>
                 </div>
                 <div class="category-pill">
                     <input type="radio" name="target_audience" value="bidang" id="target-audience-bidang"
-                           {{ old('target_audience', $announcement?->department_id === null ? 'umum' : 'bidang') === 'bidang' ? 'checked' : '' }}>
+                           {{ ! $targetUmum ? 'checked' : '' }}>
                     <label for="target-audience-bidang" class="category-pill-label target-audience-bidang">
-                        <i class="fas fa-user-lock"></i> Khusus Bidang {{ \App\Models\User::DEPARTMENTS[$lockedDepartment] ?? $lockedDepartment }}
+                        <i class="fas fa-user-lock"></i> Khusus Bidang {{ $lockedLabel }}
                     </label>
                 </div>
             </div>

@@ -310,6 +310,41 @@ class TamuTest extends TestCase
             ->assertSessionHas('_old_input.nama', 'Budi Santoso');
     }
 
+    public function test_store_rejects_symbols_in_instansi(): void
+    {
+        foreach (['PT Maju & Jaya', 'PT. Maju Jaya', 'PT Maju #1', 'PT "Maju"'] as $invalid) {
+            $this->post(route('layanan.registrasi-tamu.store'), $this->validPayload([
+                'instansi' => $invalid,
+            ]))->assertSessionHasErrors(['instansi']);
+        }
+
+        $this->assertDatabaseMissing('tamus', ['nik' => '3201123456780001']);
+    }
+
+    public function test_store_rejects_numbers_in_nama(): void
+    {
+        foreach (['Budi Santoso 2', 'Budi123', 'Budi 99'] as $invalid) {
+            $this->post(route('layanan.registrasi-tamu.store'), $this->validPayload([
+                'nama' => $invalid,
+            ]))->assertSessionHasErrors(['nama']);
+        }
+
+        $this->assertDatabaseMissing('tamus', ['nik' => '3201123456780001']);
+    }
+
+    public function test_form_sanitizes_nama_and_instansi_input(): void
+    {
+        $html = $this->get(route('layanan.registrasi-tamu'))
+            ->assertOk()
+            ->getContent();
+
+        // Nama lengkap hanya huruf/spasi/strip/apostrof (tanpa angka).
+        $this->assertStringContainsString("var POLA_TERLARANG = /[^A-Za-z'\\- ]/g;", $html);
+        // Nama perusahaan/instansi disaring dari simbol.
+        $this->assertStringContainsString('sanitasiInstansi', $html);
+        $this->assertStringContainsString('var POLA_TERLARANG = /[^A-Za-z0-9 ]/g;', $html);
+    }
+
     /* =========================================================
        HARI LIBUR — tanggal merah ditolak form registrasi publik
        ========================================================= */

@@ -217,11 +217,11 @@ class WorkLinkController extends Controller
      * - Akun legacy tanpa `users.bidang_id`: opsi disaring lewat kode
      *   bidang lama (`users.department`).
      *
-     * Pemilihan Sub-Bidang bersifat OPSIONAL: kosong berarti link berlaku
-     * untuk seluruh pegawai di Bidang terpilih (termasuk sub-bidang di
-     * bawahnya). Sub-Bidang diambil dari MASTER JABATAN yang berelasi
-     * dengan Bidang tersebut (jabatan koordinator/manajerial).
-     * `$lockedBidangId` (akun terkunci sub-bidang) membuat kedua select
+     * Pilihan Bidang sudah mencakup bidang induk maupun sub-bidang di
+     * bawahnya, sehingga dropdown Sub-Bidang dihapus: target link selalu
+     * level Bidang (seluruh pegawai di dalamnya) dan `jabatan_id` tidak
+     * lagi dipilih dari form.
+     * `$lockedBidangId` (akun terkunci sub-bidang) membuat select Bidang
      * read-only dan server tetap memaksa baris unitnya.
      */
     private function formContext(?WorkLink $link): array
@@ -234,32 +234,20 @@ class WorkLinkController extends Controller
         $defaultBidangId = $link?->bidang_id
             ?? $this->bidangIdFromLegacyCodes($link?->department, $link?->sub_department);
 
-        $defaultJabatanId = $link?->jabatan_id;
-
         if ($context['lockedBidangId'] !== null) {
-            // Akun terkunci sub-bidang: Bidang unitnya read-only, Sub-Bidang
-            // (jabatan) tidak bisa dipilih — server memaksa baris unitnya.
-            // Abaikan old() saat validasi gagal.
-            $selectedBidangId  = $context['lockedBidangId'];
-            $selectedJabatanId = null;
+            // Akun terkunci sub-bidang: Bidang unitnya read-only — server
+            // memaksa baris unitnya. Abaikan old() saat validasi gagal.
+            $selectedBidangId = $context['lockedBidangId'];
         } else {
             $selectedBidangId = old('bidang_id');
             if ($selectedBidangId === null || $selectedBidangId === '') {
                 $selectedBidangId = $defaultBidangId;
             }
-
-            $selectedJabatanId = old('jabatan_id');
-            if ($selectedJabatanId === null) {
-                $selectedJabatanId = $defaultJabatanId;
-            }
         }
 
         return array_merge($context, [
-            'link'              => $link,
-            'selectedBidangId'  => $selectedBidangId !== null ? (int) $selectedBidangId : null,
-            'selectedJabatanId' => $selectedJabatanId !== null && $selectedJabatanId !== ''
-                ? (int) $selectedJabatanId
-                : null,
+            'link'             => $link,
+            'selectedBidangId' => $selectedBidangId !== null ? (int) $selectedBidangId : null,
         ]);
     }
 
@@ -276,7 +264,7 @@ class WorkLinkController extends Controller
      * diisi lewat Master Bidang (field manual / tombol "Petakan Kode
      * Legacy") supaya visibilitas Portal Karyawan ikut terpetakan.
      *
-     * @return array{bidangOptions: \Illuminate\Support\Collection, subBidangOptions: \Illuminate\Support\Collection, lockedBidangId: ?int, lockedBidangLabel: ?string}
+     * @return array{bidangOptions: \Illuminate\Support\Collection, lockedBidangId: ?int, lockedBidangLabel: ?string}
      */
     private function bidangOptionsForUser(): array
     {
@@ -316,28 +304,9 @@ class WorkLinkController extends Controller
             : null;
 
         // Semua baris Master Bidang yang boleh dipilih (induk & sub-bidang)
-        // tetap ditampilkan — perilaku dropdown Bidang tidak berubah.
-        $bidangOptions = $allOptions;
-        $bidangIds     = $bidangOptions->pluck('id')->all();
-
-        // Sub-Bidang = jabatan KOORDINATOR/MANAJERIAL dari MASTER JABATAN
-        // yang berelasi dengan Bidang di atas (jabatans.bidang_id). Label
-        // tampilan sudah dibersihkan dari prefix gelar jabatan.
-        $subBidangOptions = Jabatan::query()
-            ->forSubBidang()
-            ->orderBy('nama')
-            ->get(['id', 'nama', 'bidang_id'])
-            ->filter(fn (Jabatan $jabatan) => in_array((int) $jabatan->bidang_id, $bidangIds, true))
-            ->map(fn (Jabatan $jabatan) => [
-                'id'        => (int) $jabatan->id,
-                'nama'      => Jabatan::subBidangLabel($jabatan->nama),
-                'parent_id' => (int) $jabatan->bidang_id,
-            ])
-            ->values();
-
+        // ditampilkan — pilihan Bidang sudah mencakup sub-bidang di bawahnya.
         return [
-            'bidangOptions'     => $bidangOptions,
-            'subBidangOptions'  => $subBidangOptions,
+            'bidangOptions'     => $allOptions,
             'lockedBidangId'    => $lockedBidangId,
             'lockedBidangLabel' => $lockedBidangId !== null ? $ownBidang?->nama : null,
         ];

@@ -189,7 +189,7 @@
         <div class="portal-detail-field">
             <div class="portal-detail-label">Bidang Pemilik</div>
             <div class="portal-detail-value">
-                {{ $announcement->departmentRef?->name ?? 'Global (Semua Bidang)' }}
+                {{ $announcement->bidang?->nama ?? $announcement->departmentRef?->name ?? 'Global (Semua Bidang)' }}
             </div>
         </div>
 

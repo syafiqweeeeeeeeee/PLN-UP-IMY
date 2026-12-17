@@ -736,8 +736,8 @@ class MasterBidangJabatanTest extends TestCase
             ->assertOk()
             ->assertSee('BIDANG UJI LINK KERJA')
             ->assertSee('BIDANG UJI LINK KERJA DUA')
-            ->assertSee('UJI LINK')
-            ->assertDontSee('ASSISTANT MANAGER UJI LINK');
+            ->assertDontSee('ASSISTANT MANAGER UJI LINK')
+            ->assertDontSee('id="jabatan_id"', false);
     }
 
     public function test_master_bidang_form_accepts_and_validates_legacy_codes(): void

@@ -285,6 +285,76 @@ class RbacDelegasiTest extends TestCase
         $this->assertNotContains('Pengumuman PML', $titles);
     }
 
+    public function test_announcement_targeted_to_master_bidang_is_delivered_to_matching_karyawan(): void
+    {
+        $induk = Bidang::create(['nama' => 'BIDANG ENJINIRING', 'department_code' => 'engineering']);
+        $subA = Bidang::create(['nama' => 'SUB BIDANG SYSTEM OWNER', 'parent_id' => $induk->id, 'department_code' => 'engineering']);
+        $subB = Bidang::create(['nama' => 'SUB BIDANG CBM', 'parent_id' => $induk->id, 'department_code' => 'engineering']);
+        $engineeringId = Department::byCode('engineering')?->id ?? Department::create([
+            'code' => 'engineering', 'name' => 'Engineering', 'is_active' => true,
+        ])->id;
+
+        $this->actingAs($this->superAdmin())
+            ->post(route('admin.announcements.store'), [
+                'title' => 'Pengumuman System Owner',
+                'category' => 'teknis',
+                'excerpt' => 'Khusus unit System Owner.',
+                'target_publication' => 'portal',
+                'bidang_id' => $subA->id,
+                'is_published' => '1',
+            ])->assertRedirect(route('admin.announcements.index'));
+
+        $announcement = Announcement::withoutGlobalScopes()
+            ->where('title', 'Pengumuman System Owner')->firstOrFail();
+        $this->assertSame((int) $subA->id, (int) $announcement->bidang_id);
+        $this->assertSame((int) $engineeringId, (int) $announcement->department_id);
+
+        // Karyawan di bidang target melihat pengumuman.
+        $staffA = $this->karyawanWithHierarchy('engineering', 'staf', 'asmen_so');
+        $staffA->update(['bidang_id' => $subA->id]);
+        $this->actingAs($staffA);
+        $this->assertContains('Pengumuman System Owner', Announcement::query()->pluck('title')->all());
+
+        // Karyawan di sub-bidang lain tidak melihat.
+        $staffB = $this->karyawanWithHierarchy('engineering', 'staf', 'asmen_cbm');
+        $staffB->update(['bidang_id' => $subB->id]);
+        $this->actingAs($staffB);
+        $this->assertNotContains('Pengumuman System Owner', Announcement::query()->pluck('title')->all());
+
+        // Atasan/bidang induk tetap melihat target di bawahnya.
+        $manager = $this->karyawanWithHierarchy('engineering', 'manager_bidang');
+        $manager->update(['bidang_id' => $induk->id]);
+        $this->actingAs($manager);
+        $this->assertContains('Pengumuman System Owner', Announcement::query()->pluck('title')->all());
+    }
+
+    public function test_admin_bidang_create_uses_own_master_bidang(): void
+    {
+        $induk = Bidang::create(['nama' => 'BIDANG ENJINIRING', 'department_code' => 'engineering']);
+        $sub = Bidang::create(['nama' => 'SUB BIDANG SYSTEM OWNER', 'parent_id' => $induk->id, 'department_code' => 'engineering']);
+        $engineeringId = Department::byCode('engineering')?->id ?? Department::create([
+            'code' => 'engineering', 'name' => 'Engineering', 'is_active' => true,
+        ])->id;
+
+        $admin = $this->adminBidang('engineering');
+        $admin->update(['bidang_id' => $sub->id]);
+
+        $this->actingAs($admin)
+            ->post(route('admin.announcements.store'), [
+                'title' => 'Instruksi System Owner',
+                'category' => 'teknis',
+                'excerpt' => 'Instruksi internal.',
+                'target_audience' => 'bidang',
+                'is_published' => '1',
+            ])->assertRedirect(route('admin.announcements.index'));
+
+        $this->assertDatabaseHas('announcements', [
+            'title' => 'Instruksi System Owner',
+            'bidang_id' => $sub->id,
+            'department_id' => $engineeringId,
+        ]);
+    }
+
     public function test_public_landing_announcements_ignore_data_scoping(): void
     {
         // Landing page publik TIDAK boleh terkena scoping — konten publik
@@ -465,12 +535,11 @@ class RbacDelegasiTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        // Bidang dari Master Bidang, Sub-Bidang dari Master Jabatan —
-        // keduanya dibatasi unit kerja admin. Prefix gelar jabatan dibuang.
+        // Bidang dari Master Bidang dibatasi unit kerja admin; dropdown
+        // Sub-Bidang sudah dihapus dari form.
         $this->assertStringContainsString('id="bidang_id" name="bidang_id" class="form-input"', $html);
         $this->assertStringContainsString('BIDANG OPERASI', $html);
-        $this->assertStringContainsString('PRODUKSI A', $html);
-        $this->assertStringNotContainsString('ASSISTANT MANAGER PRODUKSI A', $html);
+        $this->assertStringNotContainsString('id="jabatan_id"', $html);
         $this->assertStringNotContainsString('BIDANG PEMELIHARAAN', $html);
     }
 
@@ -589,19 +658,14 @@ class RbacDelegasiTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        // Bidang dari Master Bidang, Sub-Bidang dari Master Jabatan.
+        // Bidang dari Master Bidang; dropdown Sub-Bidang sudah dihapus
+        // karena pilihan Bidang sudah mencakup sub-bidang di bawahnya.
         $this->assertStringContainsString('id="bidang_id" name="bidang_id" class="form-input"', $html);
-        $this->assertStringContainsString('id="jabatan_id" name="jabatan_id" class="form-input"', $html);
+        $this->assertStringNotContainsString('id="jabatan_id"', $html);
+        $this->assertStringNotContainsString('Semua Sub-Bidang', $html);
         $this->assertStringContainsString('BIDANG BUSINESS SUPPORT', $html);
-        // Bidang leaf (anak UP) tetap jadi opsi; Sub-Bidang mengikuti
-        // jabatan yang berelasi dengan Bidang itu.
         $this->assertStringContainsString('data-parent="' . $up->id . '"', $html);
-        $this->assertStringContainsString('data-parent="' . $bidang->id . '"', $html);
-        $this->assertStringContainsString('Semua Sub-Bidang', $html);
-
-        // Hanya jabatan koordinator/manajerial, label tanpa prefix gelar.
-        $this->assertStringContainsString('KEUANGAN', $html);
-        $this->assertStringNotContainsString('ASSISTANT MANAGER KEUANGAN', $html);
+        $this->assertStringContainsString('<option value="' . $bidang->id . '"', $html);
         $this->assertStringNotContainsString('JUNIOR OFFICER KEUANGAN', $html);
         $this->assertStringNotContainsString('name="sub_bidang_id"', $html);
 
@@ -630,7 +694,7 @@ class RbacDelegasiTest extends TestCase
             ->getContent();
 
         $this->assertMatchesRegularExpression('/value="' . $bidang->id . '"[^>]*selected/s', $editHtml);
-        $this->assertMatchesRegularExpression('/value="' . $keuangan->id . '"[^>]*selected/s', $editHtml);
+        $this->assertStringNotContainsString('id="jabatan_id"', $editHtml);
     }
 
     public function test_work_link_targeted_to_bidang_grants_access_to_all_staff_below(): void

@@ -10,29 +10,6 @@
 
     <div class="kry-page-head">
         <h1>Direktori Link Kerja</h1>
-        <p>Kumpulan tautan aplikasi dan web internal yang sering digunakan — tampil sesuai jabatan dan bidang Anda.</p>
-        @if ($linkAccess['mode'] === 'locked')
-            <p style="font-size:0.8rem; color:#64748b; margin-top:0.35rem;">
-                <i class="fas fa-lock" style="color:#008fa8;"></i>
-                Link terkunci pada sub-bidang Anda
-                @if ($authUser->department && $authUser->sub_department)
-                    — <strong>{{ \App\Models\User::subDepartmentLabel($authUser->department, $authUser->sub_department) }}</strong>
-                    ({{ \App\Models\User::DEPARTMENTS[$authUser->department] ?? '' }}).
-                @else
-                    .
-                @endif
-            </p>
-        @elseif ($linkAccess['mode'] === 'tabs' && $linkAccess['scope'] === 'department')
-            <p style="font-size:0.8rem; color:#64748b; margin-top:0.35rem;">
-                <i class="fas fa-layer-group" style="color:#008fa8;"></i>
-                Manager Bidang {{ \App\Models\User::DEPARTMENTS[$authUser->department] ?? '' }} — pilih tab sub-bidang di bawah naungan Anda.
-            </p>
-        @elseif ($linkAccess['mode'] === 'tabs' && $linkAccess['scope'] === 'all')
-            <p style="font-size:0.8rem; color:#64748b; margin-top:0.35rem;">
-                <i class="fas fa-globe" style="color:#008fa8;"></i>
-                Akses global — gunakan filter untuk memantau link kerja seluruh bidang.
-            </p>
-        @endif
     </div>
 
     {{-- ===== FILTER: dropdown + tab (keduanya sinkron) =====
@@ -96,12 +73,8 @@
 @endsection
 
 @php
-    // Kunci filter default per scope:
-    // - 'sub' (Staf/Asmen/Spv) → langsung aktif di tab sub-bidang sendiri.
-    // - lainnya → tab pertama (Semua / Akses Umum).
-    $defaultFilter = $linkAccess['scope'] === 'sub'
-        ? $authUser->department . ':' . $authUser->sub_department
-        : array_key_first($filters);
+    // Filter default selalu tab pertama (Akses Semua Link / Semua Bidang).
+    $defaultFilter = array_key_first($filters);
 @endphp
 
 @push('scripts')
@@ -119,7 +92,11 @@
             var dept     = card.getAttribute('data-department');
             var sub      = card.getAttribute('data-sub-department');
 
-            // "Semua Bidang" (Administrator/Senior Manager): tampilkan semua link.
+            // "Semua Bidang" (Administrator/Senior Manager) dan
+            // "Akses Semua Link": tampilkan semua link yang lolos scoping server.
+            if (value === 'umum') {
+                return true;
+            }
             if (value === 'all' && SCOPE === 'all') {
                 return true;
             }

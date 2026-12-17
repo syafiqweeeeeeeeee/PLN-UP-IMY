@@ -166,6 +166,7 @@
             <div class="col-md-8">
                 <label class="form-label">NAMA <span class="text-danger">*</span></label>
                 <input type="text" name="nama" maxlength="150" required autocomplete="name"
+                       oninput="this.value=this.value.replace(/[^A-Za-z'\- ]/g,'');"
                        class="form-control @error('nama') is-invalid @enderror"
                        value="{{ old('nama', $karyawan?->nama) }}" placeholder="Nama lengkap">
                 @error('nama')<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -290,6 +291,7 @@
             <div class="col-md-4">
                 <label class="form-label">INSTITUSI</label>
                 <input type="text" name="institusi" maxlength="100"
+                       oninput="this.value=this.value.replace(/[^A-Za-z0-9 ]/g,'');"
                        class="form-control @error('institusi') is-invalid @enderror"
                        value="{{ old('institusi', $karyawan?->institusi) }}">
                 @error('institusi')<div class="invalid-feedback">{{ $message }}</div>@enderror

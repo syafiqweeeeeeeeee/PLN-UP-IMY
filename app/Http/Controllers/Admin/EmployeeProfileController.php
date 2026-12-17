@@ -186,7 +186,7 @@ class EmployeeProfileController extends Controller
             'jenjang_jabatan' => ['nullable', 'string', 'max:50', new \App\Rules\OrganizationName()],
             'grade' => ['nullable', 'string', 'max:30', new \App\Rules\OrganizationName()],
             'organik' => ['nullable', 'string', 'max:100', new \App\Rules\OrganizationName()],
-            'institusi' => ['nullable', 'string', 'max:100', new \App\Rules\OrganizationName()],
+            'institusi' => ['nullable', 'string', 'max:100', new \App\Rules\CompanyName()],
             'fte' => ['nullable', 'numeric', 'min:0', 'max:99'],
             'mims' => ['nullable', 'string', 'max:50', new \App\Rules\Identifier()],
 

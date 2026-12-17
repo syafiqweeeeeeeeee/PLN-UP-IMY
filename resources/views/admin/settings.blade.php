@@ -561,7 +561,7 @@
                     <div class="row-info" style="flex: 1;">
                         <h6>Nama Tampilan</h6>
                         <input type="text" class="settings-input mt-1" value="{{ old('name', $user->name) }}"
-                               id="setDisplayName" name="display_name" maxlength="255">
+                               id="setDisplayName" name="display_name" maxlength="255" oninput="this.value=this.value.replace(/[^A-Za-z'\- ]/g,'');">
                     </div>
                 </div>
 

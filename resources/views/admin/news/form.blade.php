@@ -154,6 +154,7 @@
                            id="author"
                            name="author"
                            value="{{ old('author', $news?->author) }}"
+                           maxlength="150" oninput="this.value=this.value.replace(/[^A-Za-z'\- ]/g,'');"
                            class="form-input"
                            placeholder="Contoh: Humas PLN">
                 </div>
